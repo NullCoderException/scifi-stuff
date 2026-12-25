@@ -30,7 +30,7 @@ precision highp float; precision highp int; precision highp sampler2DArray; prec
 #define NLAY ${NLAY}
 #define NGLOW ${NGLOW}
 #define PI 3.14159265
-vec3 unlog(vec3 e, float m){ return exp2((e - 1.) * 11.) * m * step(.002, e); }
+vec3 unlog(vec3 e, float m){ e = clamp(e, 0., 1.); return exp2((e - 1.) * 11.) * m * step(.002, e); }
 float lum(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
@@ -41,7 +41,7 @@ in vec3 position; in vec2 nor, uv; in float mat; in vec3 tint;
 in vec2 uv1; out vec2 vUv1;
 #endif
 #ifdef VL
-in vec3 lit0, lit1, lit2; out vec3 vLit0, vLit1, vLit2;
+in vec3 lit0, lit1, lit2; centroid out vec3 vLit0, vLit1, vLit2;
 #endif
 uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec4 uSway; uniform float uTime;
 out vec3 vP, vN, vTint; out vec2 vUv; flat out int vMat;
@@ -63,12 +63,12 @@ in vec3 vP, vN, vTint; in vec2 vUv; flat in int vMat; layout(location=0) out vec
 in vec2 vUv1; uniform sampler2D uLm0, uLm1, uLm2;
 #endif
 #ifdef VL
-in vec3 vLit0, vLit1, vLit2;
+centroid in vec3 vLit0, vLit1, vLit2;
 #endif
 uniform vec3 uLmS;                                   // scale of each layer's map
 uniform sampler2DArray uAlb, uNrm; uniform vec2 uMat[32];
 uniform float uK[NLAY], uK2[NLAY]; uniform vec4 uWave[NLAY]; uniform vec2 uWaveF[NLAY];  // a layer goes from uK2 (behind the front) to uK (ahead of it)
-uniform vec2 uGlow[NGLOW]; uniform float uFlick, uTime, uDyn, uExtra;
+uniform vec3 uGlow[NGLOW]; uniform vec4 uWater; uniform vec3 uAbsorb; uniform vec4 uCaus; uniform float uFlick, uTime, uDyn, uExtra;
 uniform samplerCube uP0[NLAY], uP1[NLAY]; uniform vec3 uPPos[2], uPLo[2], uPHi[2];
 uniform vec3 uLampP, uLampC, uEye; uniform samplerCube uShadow; uniform float uShadowOn;
 uniform sampler2D uRefl; uniform vec4 uReflOn; uniform vec2 uRes; uniform float uClip; uniform vec4 uFog; uniform vec3 uWet;
@@ -79,16 +79,38 @@ vec3 probe(vec3 p, vec3 r, float lod, vec3 k, float w){
   if(w < .999){ c += (textureLod(uP0[0], r0, lod).rgb * k.x + textureLod(uP0[1], r0, lod).rgb * k.y + textureLod(uP0[2], r0, lod).rgb * k.z) * (1. - w); }
   if(w > .001){ c += (textureLod(uP1[0], r1, lod).rgb * k.x + textureLod(uP1[1], r1, lod).rgb * k.y + textureLod(uP1[2], r1, lod).rgb * k.z) * w; }
   return c; }
+// caustics: light bent by the ripples, thrown on whatever is near
+float caus(vec2 p, float t){ mat3 m = mat3(-2., -1., 2., 3., -2., 1., 1., 2., 2.); vec3 a = vec3(p, t) * m * .2, b = a * m * .4, c = b * m * .3; float d = min(min(length(.5 - fract(a)), length(.5 - fract(b))), length(.5 - fract(c))); return pow(d, 7.) * 25.; }
+vec3 water(vec3 c, vec3 p){ if(uWater.y < .5 || p.y > uWater.x || uEye.y < uWater.x) return c; float d = distance(uEye, p) * (uWater.x - p.y) / max(uEye.y - p.y, .01) ; return c * exp(-d * uAbsorb) + uWater.z * vec3(.05, .28, .27) * (1. - exp(-d * .10)) * kAt(0, p); }
+vec3 seen(vec3 c, vec3 p){ c = water(c, p); return mix(c, uFog.rgb * kAt(0, mix(uEye, p, .6)), 1. - exp(-distance(uEye, p) * uFog.w)); }
+/** glowing faces: 1 a lit room behind a window, 2 the ship's far windows, 3 the wall of cells, 4 daylight through a doorway */
+vec3 glowface(vec3 t, vec3 g, vec3 V, vec3 N){
+  int ty = int(g.z + .5); vec2 fw = fwidth(vUv);
+  if(ty == 1){ float h = hash(floor(vTint.rg * 251.) + floor(vP.xz * .37) + floor(vP.y * .3) * 7.), h2 = fract(h * 17.31), h3 = fract(h * 91.7);
+    vec3 dx = dFdx(vP), dy = dFdy(vP); vec2 du = dFdx(vUv), dv = dFdy(vUv); float D = du.x * dv.y - du.y * dv.x; vec3 T = normalize((dx * dv.y - dy * du.y) / (abs(D) < 1e-12 ? 1e-12 : D)), B = vec3(0., 1., 0.);
+    vec3 r = vec3(dot(-V, T), dot(-V, B), max(dot(-V, -N), .03)), q = vec3(vUv.x, mod(vUv.y, 3.4), 0.), lo = vec3(-1.7, 0., 0.), hi = vec3(1.7, 2.75, 2.2 + 1.6 * h2);
+    vec3 a = (hi - q) / r, b = (lo - q) / r, m = max(a, b); float s = min(min(m.x, m.y), m.z); vec3 e = q + r * s; vec3 lamp = vec3((h - .5) * 1.4, 2.15, 1.2); float L = 1. / (.35 + dot(e - lamp, e - lamp));
+    vec3 pap = mix(vec3(.9, .62, .38), h3 < .25 ? vec3(.55, .66, .52) : h3 < .5 ? vec3(.85, .5, .42) : h3 < .75 ? vec3(.62, .60, .72) : vec3(.95, .85, .62), .75); vec3 w = m.z <= min(m.x, m.y) + 1e-4 ? pap * (.85 + .15 * step(.5, fract(e.x * 4.))) : m.y < m.x ? (r.y < 0. ? vec3(.34, .20, .11) : vec3(.95, .9, .8)) : pap * .8;
+    if(m.z <= min(m.x, m.y) + 1e-4){ vec2 p1 = abs(e.xy - vec2((h2 - .5) * 1.6, 1.62)); w = mix(w, vec3(.16, .13, .12) + .3 * vec3(h, h2, h3), step(p1.x, .32) * step(p1.y, .22)); w = mix(w, vec3(.30, .17, .09), step(e.y, .78 + .5 * step(.6, h)) * step(abs(e.x + (h - .5) * 1.8), .52)); }
+    float ds = length(cross(lamp - q, normalize(r))); vec3 c = w * L * 2.6 + vec3(1., .72, .40) * (smoothstep(.20, .15, ds) * 9. * step(dot(lamp - q, normalize(r)), s * length(r)) + .012 / (ds * ds + .02));
+    float cu = .5 + .5 * sin(vUv.x * 46. + sin(vUv.y * 3.) * .6), hang = smoothstep(.02, -.02, abs(vUv.x) * 0. + (.30 + .22 * h2) - abs(vUv.x)); if(h3 > .35) c = mix(c, vec3(.75, .42, .24) * (.35 + .45 * cu) * (.4 + h), hang * .92);
+    float far = smoothstep(.02, .12, max(fw.x, fw.y)); return t * mix(c, vec3(1., .72, .45) * .85 * (.5 + h), far) * .62; }
+  if(ty == 2){ vec2 c = floor(vUv), f = fract(vUv); float h = hash(c + 3.), on = step(.46, h) * (.35 + 1.3 * fract(h * 37.)), aa = clamp(1.4 * max(fw.x, fw.y), 0., 1.); vec2 e = smoothstep(vec2(.16, .22), vec2(.24, .30), f) * smoothstep(vec2(.84, .78), vec2(.76, .70), f); vec3 cc = mix(vec3(1.05, .80, .52), vec3(.95, 1., 1.08), step(.88, fract(h * 91.))); return t * mix(cc * on * e.x * e.y * 2.2, vec3(1., .8, .55) * .55 * (.55 + .9 * hash(floor(vUv / vec2(9., 1.)))), aa); }
+  if(ty == 3){ vec2 c = vec2(mod(floor(vUv.x), 240.), floor(vUv.y)), f = fract(vUv); float h = hash(c + 11.), h2 = fract(h * 57.3), on = step(.06, h) * (h2 < .3 ? .2 : h2 < .6 ? .5 : h2 < .9 ? 1. : 2.2), aa = smoothstep(.10, .9, max(fw.x, fw.y)); vec2 e = smoothstep(vec2(.02), vec2(.07, .10), f) * smoothstep(vec2(.98), vec2(.93, .90), f); vec3 am = mix(vec3(1., .52, .16), vec3(1., .70, .34), fract(h * 13.7));
+    float fil = smoothstep(.035, .012, abs(f.x - .5 - .05 * sin(h * 40.))) * smoothstep(.26, .30, f.y) * smoothstep(.72, .66, f.y); vec3 n = am * on * (e.x * e.y * (.10 + .20 * (1. - f.y)) + fil * 6.) + vec3(.035, .022, .010) * (1. - e.x * e.y);
+    return mix(n, vec3(1., .60, .24) * .30 * (.72 + .56 * hash(floor(vUv / 3.))), aa); }
+  if(ty == 4){ return mix(t, vec3(lum(t)), .45) * (.22 + .55 * exp(-max(vP.y - .1, 0.) * .55) + .10 * sin(vP.y * 1.9 + 1.)); }
+  return t * mix(.55, 1., abs(dot(N, V))); }
 float ggx(float nh, float a){ float d = nh * nh * (a * a - 1.) + 1.; return a * a / (PI * d * d); }
 void main(){
   if(uClip > -900. && vP.y < uClip) discard;
   vec3 k = vec3(kAt(0, vP), kAt(1, vP), kAt(2, vP));
-  if(vMat >= 128){ vec2 g = uGlow[vMat - 128]; vec3 t = pow(vTint, vec3(2.2)); int l = int(g.y); vec3 v = normalize(uEye - vP); o = vec4(t * g.x * (l == 0 ? k.x : l == 1 ? k.y : k.z) * mix(.55, 1., abs(dot(normalize(vN), v))), 1.); return; }
+  if(vMat >= 128){ vec3 g = uGlow[vMat - 128]; int l = int(g.y); vec3 V = normalize(uEye - vP), N = normalize(vN); vec3 c = glowface(pow(clamp(vTint, 0., 1.), vec3(2.2)), g, V, N) * g.x * (l == 0 ? k.x : l == 1 ? k.y : k.z); o = vec4(max(seen(c, vP), 0.), 1.); return; }
   vec2 m = uMat[vMat]; vec2 st = vUv / m.x; vec4 al = texture(uAlb, vec3(st, float(vMat))); vec3 nr = texture(uNrm, vec3(st, float(vMat))).rgb;
   vec3 V = normalize(uEye - vP), N = normalize(vN); if(!gl_FrontFacing) N = -N; vec3 Ng = N;
   vec3 dx = dFdx(vP), dy = dFdy(vP); vec2 du = dFdx(vUv), dv = dFdy(vUv); vec3 p1 = cross(dy, N), p2 = cross(N, dx), Tn = p1 * du.x + p2 * dv.x, Bn = p1 * du.y + p2 * dv.y; float iv = inversesqrt(max(max(dot(Tn, Tn), dot(Bn, Bn)), 1e-20));
   vec2 nm = nr.xy * 2. - 1.; N = normalize(Tn * iv * nm.x + Bn * iv * nm.y + N * sqrt(max(.05, 1. - dot(nm, nm)))); if(dot(N, V) < .02) N = normalize(N + V * (.03 - dot(N, V)));
-  vec3 alb = al.rgb * pow(vTint, vec3(2.2)); float rough = nr.z, metal = m.y; if(uDyn < .5) { float wet = uWet.x * smoothstep(.75, 1., Ng.y); rough = mix(rough, uWet.y, wet); alb *= 1. - .35 * wet; }
+  vec3 alb = al.rgb * pow(clamp(vTint, 0., 1.), vec3(2.2)); float rough = nr.z, metal = m.y; if(uDyn < .5) { float wet = uWet.x * smoothstep(.75, 1., Ng.y); rough = mix(rough, uWet.y, wet); alb *= 1. - .35 * wet; }
   // screen-space spread of the normal widens the highlight instead of sparkling
   vec3 nx = dFdx(N), ny = dFdy(N); float vr = min(.18, .5 * (dot(nx, nx) + dot(ny, ny))); float a = sqrt(rough * rough * rough * rough + vr); rough = sqrt(a);
   float d0 = distance(vP, uPPos[0]), d1 = distance(vP, uPPos[1]), w = smoothstep(.35, .65, d0 / (d0 + d1 + 1e-4));
@@ -108,10 +130,11 @@ void main(){
 #endif
   float occ = clamp(lum(E) / (lum(iG) + 1e-4), 0., 1.6);
   E *= clamp((iN + 1e-4) / (iG + 1e-4), .55, 1.6);
+  if(uCaus.x > 0.){ float ds = abs(vP.y - uWater.x); vec2 cp = abs(Ng.y) > .6 ? vP.xz : vec2(vP.x + vP.z, vP.y * .6); E *= 1. + uCaus.x * (caus(cp * uCaus.y, uTime * .55) - .32) * exp(-ds * uCaus.z); }
   vec3 F0 = mix(vec3(.04), alb, metal), Rr = reflect(-V, N); float nv = max(dot(N, V), .001);
   vec3 F = F0 + (max(vec3(1. - rough), F0) - F0) * pow(1. - nv, 5.);
   vec3 spec = probe(vP, mix(Rr, N, rough * rough), rough * 6., k, w) * mix(1., occ, .85);
-  if(uReflOn.x > .5 && abs(vP.y - uReflOn.y) < .03 && Ng.y > .98){ vec2 s = gl_FragCoord.xy / uRes; vec2 off = N.xz * uReflOn.z; float dist = distance(uEye, vP); vec3 rf = textureLod(uRefl, vec2(s.x + off.x / (1. + .15 * dist), s.y + off.y / (1. + .15 * dist)), clamp(rough * uReflOn.w, 0., 6.)).rgb; spec = mix(rf, spec, smoothstep(.45, .75, rough)); }
+  if(uReflOn.x > .5 && abs(vP.y - uReflOn.y) < .16 && Ng.y > .9){ vec2 s = gl_FragCoord.xy / uRes; vec2 off = N.xz * uReflOn.z; float dist = distance(uEye, vP); vec3 rf = textureLod(uRefl, vec2(s.x + off.x / (1. + .15 * dist), s.y + off.y / (1. + .15 * dist)), clamp(rough * uReflOn.w, 0., 6.)).rgb; spec = mix(rf, spec, max(smoothstep(.45, .75, rough), smoothstep(.02, .16, abs(vP.y - uReflOn.y)))); }
   vec3 c = alb * (1. - metal) * E + spec * F;
   // the lamp in your hand
   vec3 L = uLampP - vP; float d2 = dot(L, L), d = sqrt(d2);
@@ -120,8 +143,7 @@ void main(){
     vec3 H = normalize(L + V); float nh = max(dot(N, H), 0.), vh = max(dot(V, H), 0.), g = .5 / mix(2. * max(nl, 0.) * nv, max(nl, 0.) + nv, a) ;
     vec3 Fl = F0 + (1. - F0) * pow(1. - vh, 5.); float at = 1. / (d2 + .03) * smoothstep(40., 20., d);
     c += uLampC * at * sh * max(nl, 0.) * (alb * (1. - metal) / PI + min(ggx(nh, max(a, .02)) * g, 40.) * Fl) + alb * uLampC * .012 / (1.5 + d2) * (1. - metal); }
-  float df = distance(uEye, vP); c = mix(c, uFog.rgb, 1. - exp(-df * uFog.w));
-  o = vec4(max(c, 0.), 1.);
+  o = vec4(max(seen(c, vP), 0.), 1.);
 }`;
 const SHADOWF = /* glsl */`${GLSL} in vec3 vP; uniform vec3 uLampP; layout(location=0) out vec4 o; void main(){ o = vec4(distance(vP, uLampP)); }`;
 const SHADOWV = /* glsl */`${GLSL} in vec3 position; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;

@@ -21,10 +21,10 @@ export class Room {
     r.cubes = room.probes.map(() => []); for (const [i, l, t] of P) { r.cubes[i][L.indexOf(l)] = probeCube(renderer, t, room.panos[i][l]); t.dispose(); }
     const pad = a => Array.from({ length: NLAY }, (_, i) => a[i]?.texture || nocube), pr = i => room.probes[Math.min(i, room.probes.length - 1)], corner = (f) => [0, 1].map(i => { const p = pr(i), a = web(p.lo), b = web(p.hi); return f(a, b); });
     const v3 = f => V3(...[0, 1, 2].map(i => L[i] ? f(L[i]) || 1 : 1));
-    r.k = Array(NLAY).fill(1); r.k2 = Array(NLAY).fill(0); r.wave = Array.from({ length: NLAY }, () => new THREE.Vector4(0, 0, 1, 1)); r.front = Array.from({ length: NLAY }, () => new THREE.Vector2(-1e6, 0)); r.glow = Array.from({ length: NGLOW }, () => new THREE.Vector2(0, 0));
-    for (const g of Object.values(room.glow)) r.glow[g.i].set(g.web, Math.max(0, L.indexOf(g.layer))); r.glowOf = n => r.glow[room.glow[n].i];
-    r.u = { uK: { value: r.k }, uK2: { value: r.k2 }, uWave: { value: r.wave }, uWaveF: { value: r.front }, uGlow: { value: r.glow }, uP0: { value: pad(r.cubes[0] || []) }, uP1: { value: pad(r.cubes[1] || r.cubes[0] || []) }, uPPos: { value: [0, 1].map(i => web(pr(i).pos)) }, uPLo: { value: corner((a, b) => a.clone().min(b)) }, uPHi: { value: corner((a, b) => a.clone().max(b)) }, uFog: { value: new THREE.Vector4(0, 0, 0, 0) }, uWet: { value: V3(room.meta.wet?.[0] || 0, room.meta.wet?.[1] || 0, 0) }, uSway: { value: new THREE.Vector4() }, uExtra: { value: 0 } };
-    r.parts = {}; const D = L.length > 2 ? { LAY2: 1, LAY3: 1 } : L.length > 1 ? { LAY2: 1 } : {};
+    r.k = Array(NLAY).fill(1); r.k2 = Array(NLAY).fill(0); r.wave = Array.from({ length: NLAY }, () => new THREE.Vector4(0, 0, 1, 1)); r.front = Array.from({ length: NLAY }, () => new THREE.Vector2(-1e6, 0)); r.glow = Array.from({ length: NGLOW }, () => V3());
+    for (const g of Object.values(room.glow)) r.glow[g.i].set(g.web, Math.max(0, L.indexOf(g.layer)), 0); r.glowOf = n => r.glow[room.glow[n].i]; r.kinds = o => { for (const n in o) if (room.glow[n]) r.glowOf(n).z = o[n]; };
+    r.u = { uK: { value: r.k }, uK2: { value: r.k2 }, uWave: { value: r.wave }, uWaveF: { value: r.front }, uGlow: { value: r.glow }, uP0: { value: pad(r.cubes[0] || []) }, uP1: { value: pad(r.cubes[1] || r.cubes[0] || []) }, uPPos: { value: [0, 1].map(i => web(pr(i).pos)) }, uPLo: { value: corner((a, b) => a.clone().min(b)) }, uPHi: { value: corner((a, b) => a.clone().max(b)) }, uFog: { value: new THREE.Vector4(0, 0, 0, 0) }, uWet: { value: V3(room.meta.wet?.[0] || 0, room.meta.wet?.[1] || 0, 0) }, uSway: { value: new THREE.Vector4() }, uExtra: { value: 0 }, uWater: { value: new THREE.Vector4() }, uAbsorb: { value: V3() }, uCaus: { value: new THREE.Vector4() } };
+    r.parts = {}; const D = L.length > 2 || opt.three ? { LAY2: 1, LAY3: 1 } : L.length > 1 ? { LAY2: 1 } : {};
     for (const [k, m] of Object.entries(room.meshes)) {
       const at = new Map(), A = (n, w, norm) => out[`${k}.${n}`] && new THREE.BufferAttribute(out[`${k}.${n}`], w, norm), attrs = { position: A('pos', 3), nor: A('nor', 2, true), uv: A('uv', 2), mat: A('mat', 1), tint: A('tint', 3, true) }; void at;
       let kind = '', own = {};
@@ -49,7 +49,7 @@ export class Mirror {
     const m = new THREE.Matrix4().set(1, 0, 0, 0, 0, -1, 0, 2 * y, 0, 0, 1, 0, 0, 0, 0, 1); this.cam.matrixWorld.multiplyMatrices(m, cam.matrixWorld); this.cam.matrixWorldInverse.copy(this.cam.matrixWorld).invert(); this.cam.projectionMatrix.copy(cam.projectionMatrix); this.cam.projectionMatrixInverse.copy(cam.projectionMatrixInverse); this.cam.matrixWorldAutoUpdate = false;
     // the mirrored view keeps the eye where it is, so shade it from the mirrored eye
     const eye = shared.uEye.value.y, on = shared.uReflOn.value.x; shared.uEye.value.y = 2 * y - eye; shared.uClip.value = y + .004; shared.uReflOn.value.x = 0; const a = shared.uRefl.value; shared.uRefl.value = tiny();
-    renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(scene, this.cam); shared.uRefl.value = this.rt.texture; void a; shared.uEye.value.y = eye; shared.uClip.value = -999; shared.uReflOn.value.x = on;
+    const hid = []; scene.traverse(q => { if (q.userData.noMirror && q.visible) { hid.push(q); q.visible = false; } }); renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(scene, this.cam); hid.forEach(q => q.visible = true); shared.uRefl.value = this.rt.texture; void a; shared.uEye.value.y = eye; shared.uClip.value = -999; shared.uReflOn.value.x = on;
   }
 }
 export { clamp };

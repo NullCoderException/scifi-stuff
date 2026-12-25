@@ -1,0 +1,3 @@
+#!/bin/bash
+# wait for whatever is baking, then bake these rooms: ./waitq.sh room:res:spp ...
+cd "$(dirname "$0")"; while pgrep -f 'Blender.*-- bake|pack.py' >/dev/null; do sleep 4; done; ./queue.sh "$@"

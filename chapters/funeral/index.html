@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The Funeral of a Ship</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:search" content="The Funeral of a Ship: a walk through the emptying decks of No Trouble At All, a mind forty kilometres long, on the day it is switched off. A 3D story with sound.">
+<link rel="stylesheet" href="src/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head>
+<body>
+<canvas id="view" tabindex="0" aria-label="A 3D walk through the ship"></canvas>
+<div id="black"></div><div id="spots"></div><div id="aim"></div>
+<section id="title"><h1>The Funeral<br>of a Ship</h1>
+<p>You are Hollis. You voted against this, and you have been asked to do it.</p>
+<div id="go"><button id="walk" disabled>Walk through</button><button id="lead" disabled>Let the ship lead</button></div>
+<p id="load" role="status">Opening the doors</p>
+<p class="small">About fifteen minutes, with sound. Headphones if you have them.</p></section>
+<div id="where" aria-live="polite"></div>
+<div id="say" aria-live="polite"></div>
+<div id="hint"></div>
+<div id="paper" hidden><pre></pre><button>Put it back</button></div>
+<div id="card"><p></p><button id="again">Walk it again</button></div>
+<nav id="bar"><button id="bLead" aria-pressed="false">Let the ship lead</button><button id="bSound" aria-pressed="true">Sound on</button><button id="bRooms" aria-expanded="false">Rooms</button><div id="rooms" hidden></div></nav>
+<div id="stick"><i></i></div>
+<script type="module" src="src/main.js"></script></body></html>

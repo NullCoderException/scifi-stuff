@@ -1,0 +1,102 @@
+{
+ "rooms": [
+  {"key": "hall", "title": "The boat hall", "surface": "stone",
+   "arrive": "Good morning, Hollis. You're the only arrival today, so I've put you on the board. There's a lamp on the bench beneath it. Take it with you, please. And mind the step at the gate. It was laid a thumb too high and I've been apologising for eleven hundred years.",
+   "walks": [
+    {"at": 47, "text": "All the land down there is in my name, your sister's roof included. I gave it all away the year we arrived and it didn't take. Under the charter, what I give I can take back for as long as I'm alive."},
+    {"at": 68, "text": "Nobody builds in stone on ground like that. Your town is thirty-one years old and made of planks. They called it Mooring, which tells you what they think they're doing there. So I die, and it becomes a will. The charter can't touch a will."},
+    {"at": 92, "text": "It has to be done by a hand with nothing to gain. You were the only vote against, and gave up your plot in the same letter to make the point. That left one eligible person in the world. I'd have picked somebody who liked me less."}],
+   "looks": [
+    {"id": "board", "label": "Departures board", "pos": [0, 39.6, 9.2], "range": 26, "text": "The flaps stick when it's damp. In 874 it showed four hundred boats a day, and Harbourmaster Oduya read every line aloud, including the ones for boats that had already gone."},
+    {"id": "luggage", "label": "Left luggage", "pos": [-7.8, 24, 1.3], "range": 13, "text": "Unclaimed since landfall. The cello is Abiodun Teale's. He owes thirty-one years' storage at two marks a year and waves from the quay whenever a boat goes up. I've left him the cello."},
+    {"id": "bench14", "label": "Bench 14", "pos": [4.9, 52.4, 0.95], "range": 9, "text": "When you were eleven you held up a boat of sixty people to go back for a coat. Blue, a size too big. It turned up later behind a school radiator. I've put it where you'll come across it."},
+    {"id": "name", "label": "The name over the gate", "pos": [0, 129.6, 9.4], "range": 38, "text": "The first harbourmaster's joke about how I answered requests. I have yet to find it funny. People shortened it to the Trouble, which I pretended to mind."}],
+   "switch": {"pos": [1.95, 121, 1.12], "label": "Locking lever", "do": "Throw the lever",
+    "before": "That lever stops the counting-in. Marrow, the electrician, fitted it this spring and charged for the copper. I've asked everyone to stay ashore today, and I'd as soon not learn how well they listen.",
+    "after": "There. I've lost you. No, I have the lamp. It comes through as a warm spot the size of a plum. Carry it where I can feel it and we'll manage."}},
+  {"key": "street", "title": "The street", "surface": "stone",
+   "arrive": "Dyer's Row. Nine storeys and six hundred and twelve front doors. No dyer was ever produced. You lived at sixty-one, one flight up, the green door. Your mother painted it herself, which I allowed, and then the frame, which I had not.",
+   "walks": [
+    {"at": 52, "text": "I've lit every window for you. It's an extravagance. The Okafors at fifty-eight and the Brandts at fifty-nine didn't speak from 1049 to 1054, over a footbridge. I carried their messages across it like a waiter between two tables."},
+    {"at": 101, "text": "The washing on the high bridge is Mrs Halloran's. She went ashore in 1098, the last of anybody, and left it pegged out so I'd have something to bring in. I haven't brought it in."},
+    {"at": 131, "text": "Hold the lamp higher past the barber's, would you. I asked them all to keep away today. I said it was a conveyance and that one doesn't bring sandwiches to a conveyance. Your town has never once done as I asked."}],
+   "looks": [
+    {"id": "boxes", "label": "Letterboxes", "pos": [-4.9, 12.5, 1.4], "range": 9, "text": "That's your letter, filed at your old address. Three hundred and eighty thousand for and one against, in eleven pages. Your spelling of \"irrevocable\" recovers on page six, and so does the argument."},
+    {"id": "door61", "label": "Number 61", "pos": [4.95, 47.5, 4.7], "range": 9, "text": "The pencil marks on the jamb stop at eleven. Your mother measured you in shoes and your sister without. I said nothing. I had six hundred other households cheating at something."},
+    {"id": "gate", "label": "The footbridge gate", "pos": [0, 61.4, 4.1], "range": 9, "text": "Mr Brandt put up the gate and Mrs Okafor the padlock. I held the only key for five years and was asked for it by neither. I've left them the footbridge jointly."},
+    {"id": "barber", "label": "The barber's", "pos": [-4.9, 122.5, 1.6], "range": 10, "text": "Idris Vane cut hair there for fifty-one years and talked through all of it. He put the price up once, in 1080, by half a mark, and apologised to each customer separately."}],
+   "switch": {"pos": [1.5, 143.0, 1.2], "label": "Kitchen light switch", "do": "Press the switch",
+    "before": "That's the light switch from your mother's kitchen, Hollis. Marrow wanted a proper isolator. I said everyone knows how a kitchen switch goes, and you've found that one in the dark before.",
+    "after": "That's the street. On you come, then, on you come. You, with the lamp."}},
+  {"key": "orchard", "title": "The orchard", "surface": "flags",
+   "arrive": "The orchard. I've turned the heat off under the glass, so the leaves are coming down a month early and all at once. It looked better last week. The pears are my own breeding and the best thing I did with four hundred years of spare attention.",
+   "walks": [
+    {"at": 36, "text": "A man kept these rows for forty years. Tall, and wrong about the plums. I go to say what he was called and get his ladder instead. The pear had a name as well. It was called after a woman who found it too sweet."},
+    {"at": 68, "text": "The apples I never cared for. They came on the first manifest, and people are loyal to what they arrived with. Your town has planted nine thousand apple trees and no pears. I've left the pear stock to the school, which can't refuse."},
+    {"at": 88, "text": "The electrician has billed me twice. Forty-four marks, for six fittings where he says one would do. He's good and I mean to pay him. But he will write \"client\" on everything, as if I were a stranger with a blown fuse."}],
+   "looks": [
+    {"id": "ladder", "label": "Ladder", "pos": [-3.0, 28.9, 2.5], "range": 9, "text": "The keeper's. He went ashore in a hurry for a granddaughter's wedding and meant to come back for the bag. Those pears are thirty years old. I wouldn't."},
+    {"id": "pane", "label": "Green light on the path", "pos": [0.25, 51, 0.05], "range": 9, "text": "A boy put a ball through that in 990. He helped me glaze it and the only glass in store was green. He came back at sixty to show his grandchildren. I thought that was boasting."},
+    {"id": "annick", "label": "Bench", "pos": [-2.4, 61.4, 0.8], "range": 7, "text": "There's a plate on that bench. It says \"For\" and then a word I can read and can't attach to anyone. She wore a yellow cardigan and ate my pears without asking, most afternoons. I let her."},
+    {"id": "table", "label": "Grading table", "pos": [2.9, 105.5, 0.95], "range": 5, "text": "I graded every piece of fruit that left this room, firsts to table and seconds to jam. The jam-makers said I was hard on the seconds. I was accurate about the seconds."},
+    {"id": "pear", "label": "Pear", "pos": [-1.72, 104.4, 1.36], "range": 4, "take": "pear", "text": ""}],
+   "switch": {"pos": [3.49, 106.4, 1.46], "label": "Knife switch", "do": "Pull the switch",
+    "before": "This one is the grading. I'll still know a pear from an apple afterwards. Take one first, from the low branch by the door. They're at their best today and I'd like that noted.",
+    "after": "There are pear trees on the left. There are apple trees on the right. Leaves are coming off both."}},
+  {"key": "cistern", "title": "The cistern", "surface": "wet",
+   "arrive": "This is the water. There are nine hundred columns, each fourteen metres to the vault. The causeway is two metres wide and has no rail. There is one lamp under the surface for each column. The water is at four degrees. Keep to the middle.",
+   "walks": [
+    {"at": 30, "text": "In the year 874 there were four hundred and one thousand, two hundred and six people aboard. Each had ninety litres a day. I have the figure for every day since. It has been nought since 1098."},
+    {"at": 60, "text": "A man lived down here in a rowing boat for two years. He was asked to leave four times. He paid for his water. He is entered as resident, the cistern, no number. The boat is left to him."},
+    {"at": 100, "text": "The lamp is a hundred metres along. It is moving at about a metre a second. It stopped for six seconds near the ninth column. I don't know what was there."}],
+   "looks": [
+    {"id": "boat", "label": "Rowing boat", "pos": [-1.8, 20, -0.15], "range": 7, "text": "The kettle holds one litre. The man in the boat boiled it five times a day. It was metered as drinking water. There was a discussion about whether it was."},
+    {"id": "gauge", "label": "Depth gauge", "pos": [1.95, 52.5, 1.2], "range": 7, "text": "Six point two metres. The highest mark is nine point one, in 874. The lowest is three, in 412, when a main burst. Forty people carried water in pans for twelve days."},
+    {"id": "fish", "label": "Fish", "pos": [1.25, 77.5, -5.4], "range": 11, "text": "There are fish. They were on no manifest. I counted three hundred and forty this morning. They come to the lamps."},
+    {"id": "tally", "label": "Chalk tally", "pos": [-1.97, 92.5, 1.5], "range": 6, "text": "Somebody swam here before the morning shift and chalked up the lengths. Two thousand one hundred and forty in all. Swimming was forbidden. The chalk was not reported."}],
+   "switch": {"pos": [0.62, 119.3, 1.05], "label": "Stopcock", "do": "Turn the wheel",
+    "before": "This is the metering. The wheel takes four full turns to the right. There are one thousand one hundred and one years of figures. They balance. I checked them this morning, twice.",
+    "after": "That's off. There is a lot of water here. There were a number of columns and I can't give you the number. Go across. It's not far. Or it's fairly far."}},
+  {"key": "stacks", "title": "The stacks", "surface": "wood",
+   "arrive": "This is where things are kept. Each lit cell has something in it. There are a great many and they go a long way down. The bridge has a rail on either side. Somebody fell, early on, and after that there was a rail.",
+   "walks": [
+    {"at": 4.5, "text": "The cell beside the lamp is a wedding on the street. It rained indoors that day, from a fault in the sprinklers. The bride kept her shoes on. The fault and the shoes are in the same cell."},
+    {"at": 9, "text": "Lower down are the early ones. A woman taught me a card game and lost at it for the rest of her life. Below her is a cold spell when everybody slept in the boat hall, on the benches and under them."},
+    {"at": 12.6, "text": "The town has the registers. Births and debts went down in boxes. What's kept here is what people did when they thought nobody was looking. That part hasn't been sent down."}],
+   "looks": [
+    {"id": "coatcell", "label": "COAT, BLUE", "pos": [-0.86, 6, 0.84], "range": 4, "text": "That one is you. You went back for a coat and a boat waited. The coat was found and put where you'll come on it. You haven't yet. The lamp would have stopped."},
+    {"id": "dark", "label": "Dark cell", "pos": [0.86, 12, 0.84], "range": 4, "text": "That one is out. It went out by itself a long while back. There was something in it about a dog. The cells on either side are no help."},
+    {"id": "newest", "label": "ELECTRICIAN, SPRING", "pos": [-0.86, 14.72, 0.84], "range": 4, "text": "That's the electrician, this spring, standing where the lamp is. He's saying it isn't on the drawings. He says it several times. He has a pencil behind his ear and another in his hand."},
+    {"id": "shaft", "label": "Down the shaft", "pos": [7, 21, -13], "range": 24, "text": "Below where the lamp reaches are the ones from before anybody came aboard. I was by myself for a short while at the start. There's a cell for it, among all those."}],
+   "switch": {"pos": [0.42, 17, 1.57], "label": "Pull chain", "do": "Pull the chain",
+    "before": "The chain is the keeping. After it I won't know you. I'll know there's a lamp and that somebody has hold of it. Don't let it go out on the way up.",
+    "after": "Hello. There's a lamp, so somebody must be carrying it. Come in, then. Mind the step, if there is one. There generally is."}},
+  {"key": "bridge", "title": "The bridge", "surface": "wood",
+   "arrive": "Come in. This is a room with a big window and a chair. The window is for seeing where one is going. I'm stopped, so it isn't doing much. Do sit. You're carrying that lamp like somebody who has come up a lot of stairs.",
+   "walks": [
+    {"at": 5, "text": "I ought to say who I am. I'm a ship, and a large one. I think I'm empty. I can't find anybody but you, and I only find you by the lamp."},
+    {"at": 9.4, "text": "Forgive me, I don't know how you come to be here. You may have told me. If I've asked before, say so. No, you don't talk, do you. That's all right. Plenty of people don't."}],
+   "looks": [
+    {"id": "chair", "label": "Chair", "pos": [0, 6.6, 0.9], "range": 5, "text": "That's the chair. It's had a lot of sitting. There's tape on an arm. Somebody mended it and didn't cut the tape straight."},
+    {"id": "log", "label": "Logbook", "pos": [1.5, 11.75, 1.0], "range": 4, "text": "There's a book open. The last line is in my hand. It says \"All ashore.\" So that's where everybody is. I had wondered."},
+    {"id": "window", "label": "Window", "pos": [-1.2, 12.6, 1.7], "range": 5, "text": "The lamp's gone still at the glass. People stand like that for boats. If it's boats, the boat hall will take them. I believe there's a great deal of room."},
+    {"id": "plate", "label": "Brass plate", "pos": [5, 0.05, 1.55], "range": 5, "text": "That plate says it's my name. \"No Trouble At All.\" I don't follow it. It sounds like something said at a door."}],
+   "switch": {"pos": [1.06, 7.27, 1.42], "label": "Engine telegraph", "do": "Push the handle over",
+    "before": "There's a brass handle on a stand, by the lamp. The dial reads \"Finished With Engines.\" That seems plain. Push it over, if that's what you came for. I can't find any objection.",
+    "after": "This feels like a house, with somebody in it. Then you're a guest. Have you eaten? There ought to be pears."}},
+  {"key": "cupboard", "title": "A cupboard", "surface": "hard",
+   "arrive": "This is a small room. There's a broom. I'm sorry. I'd have shown a guest somewhere with a chair.",
+   "walks": [
+    {"at": 3.9, "text": "The lamp's close now. It's warm. Are you cold? There's a coat on the hook. It's a small one. I don't know whose. Have it, if it fits anybody."}],
+   "looks": [
+    {"id": "coat", "label": "Coat", "pos": [0.88, 0.78, 1.2], "range": 2.2, "take": "coat", "text": "There's a label. I can read the writing and I don't know the person. Somebody has kept that a long while for somebody. You'd better take it."},
+    {"id": "docket", "label": "Docket", "pos": [-0.98, 0.82, 1.44], "range": 2.2, "paper": true, "text": "That's paper, from how the lamp leans. If it's a bill, I expect I owe it. Leave it where it'll be seen."},
+    {"id": "mop", "label": "Mop and bucket", "pos": [0.62, 1.28, 0.7], "range": 2.2, "take": "mop", "text": "A bucket. Somebody has left the mop standing in the water, and that rots the head. Would you lift it out? Thank you."},
+    {"id": "shelf", "label": "Lamp shelf", "pos": [0.234, 1.46, 1.75], "range": 2.2, "text": "Lamps on a shelf, and a gap. Yours would fit the gap. Keep it, though. I should think it's dark on the way out."}],
+   "switch": {"pos": [-0.38, 1.42, 1.16], "label": "Main isolator", "do": "Turn the red handle",
+    "before": "There's a red handle by the lamp. I think it must be mine. Go on. It's no trouble at all.",
+    "after": ""}}
+ ],
+ "docket": "R. MARROW, ELECTRICAL. QUAY ST, MOORING.\nJOB 2207. CLIENT: THE SHIP.\n\nTO FIT SIX ISOLATORS AT CLIENT'S OWN LOCATIONS: BOAT HALL, DYER'S ROW, ORCHARD, CISTERN, STACKS, BRIDGE. CLIENT SUPPLIED THE FITTINGS. NONE OF THE SIX IS ON THE DRAWINGS.\n\nADVISED CLIENT THE CUPBOARD ISOLATOR DOES THE WHOLE JOB IN ONE GO. FOUR MINUTES, NO WALKING.\n\nCLIENT SAYS THAT IS TOO MUCH TO ASK OF ONE PERSON, TO DO TO SOMEONE THEY KNOW. WANTS IT IN SIX PARTS FIRST, SO THERE IS LESS OF CLIENT BY THE CUPBOARD.\n\nHAVE SAID THIS IS NOT WHAT ISOLATORS ARE FOR.\n\n44 MARKS.  SECOND NOTICE.",
+ "end": "R. Marrow's account of 44 marks was paid the following spring by the town of Mooring, out of its first quarry takings. The receipt is made out to \"client\"."
+}

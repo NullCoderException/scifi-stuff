@@ -165,6 +165,10 @@ def copper():
 def leaf():
     m, f = noise('lf1', 2.0, 2, 120), noise('lf2', 1.3, 20, 500); sp = ss(1.5, 2.0, noise('lf3', 1.7, 8, 200)); a = np.ones((N, N, 3)) * rgb('#e6dfd2') * (1 + .07 * m + .03 * f)[..., None]; a = mix(a, a * rgb('#7a5a44'), sp * .8); return a, .0002 * m + .0001 * f, .48 + .06 * f.clip(-1, 1)
 
+@mat(.4)
+def paper():
+    m, f = noise('pp1', 2.0, 2, 60), noise('pp2', 1.2, 30, 500); return np.ones((N, N, 3)) * rgb('#ece4d2') * (1 + .025 * m + .012 * f)[..., None], .000012 * f + .00002 * m, .82 + .04 * f.clip(-1, 1)
+
 def save(i, name):
     f, size, metal, bump = MATS[name]; a, h, r = f(); px = size / N
     gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / (2 * px) * bump; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / (2 * px) * bump

@@ -13,7 +13,7 @@ def dedupe(p): return [q for i, q in enumerate(p) if hypot(q[0] - p[i - 1][0], q
 with r.to('B'):
     for i in range(NB):
         for x0, x1, m, t in ((-22, -15.5, 'travertine', '#e9e0d2'), (-15.5, -14.7, 'terrazzo', '#8b8178'), (-14.7, -5.2, 'travertine', '#fff8ec'), (-5.2, -4.6, 'terrazzo', '#8b8178'), (-4.6, 4.6, 'travertine', '#efe2cc'), (4.6, 5.2, 'terrazzo', '#8b8178'), (5.2, 14.7, 'travertine', '#fff8ec'), (14.7, 15.5, 'terrazzo', '#8b8178'), (15.5, 22, 'travertine', '#e9e0d2')):
-            r.mesh([(x0, i * BAY, 0), (x1, i * BAY, 0), (x1, i * BAY + BAY, 0), (x0, i * BAY + BAY, 0)], [(0, 1, 2, 3)], m, t)
+            y1 = i * BAY + BAY + (1.6 if i == NB - 1 else 0); r.mesh([(x0, i * BAY, 0), (x1, i * BAY, 0), (x1, y1, 0), (x0, y1, 0)], [(0, 1, 2, 3)], m, t)        # under the end wall, so no light creeps in at its foot
 # ribs and piers
 def moulding(z, out, y0, y1, h=.9, tint=WARM):
     p = [(0, 0), (.10, 0), (.14, .10), (.30, .18), (.34, .34), (.62, .52), (.66, .66), (out, .70), (out, h), (0, h)]
@@ -85,6 +85,7 @@ for s in (-1, 1): r.mesh([(s * W, 0, SP - .1), (s * W, LEN, SP - .1), (s * (W - 
 def half(n=48): return [(-W - .3, 0), (W + .3, 0)] + [((W + .3) * cos(pi * k / n), SP + (HT + .3) * sin(pi * k / n)) for k in range(n + 1)]
 circ = lambda R_, z, n=96: [(R_ * cos(2 * pi * k / n), z + R_ * sin(2 * pi * k / n)) for k in range(n)]
 with r.at(T(0, LEN, 0)): r.plate(half(), [circ(WR + .5, WC), dedupe(arch(5.0, 7.4))], 2.2, 'limestone', STONE)
+for q in (-1, 1): r.box((q * (3.22 + 21.9) / 2, LEN - .02, .15), (21.9 - 3.22, .16, .42), 'limestone', WARM, .02)
 with r.at(T(0, 0, 0), Rot(pi)): r.plate(half(), [dedupe(arch(9, 13))], 2.0, 'limestone', STONE)
 with r.at(T(0, LEN - .25, WC), Rot(pi / 2, 'X')):
     r.lathe([(WR + 1.7, 0), (WR + 1.6, .22), (WR + 1.2, .26), (WR + 1.05, .45), (WR + .55, .5), (WR + .4, .30), (WR + .0, .28), (WR - .05, -1.2)], 'limestone', WARM, n=128)
@@ -289,7 +290,7 @@ r.glows('way', 'night', .25, .5); r.light('AREA', 'night', (0, LEN + 1.95, 3.2),
 for i in range(NB):
     for s in (-1, 1): r.light('AREA', 'night', (s * (W + 1.6), i * BAY + BAY / 2, 8.4), 26, '#7fa8c8', 5.5, aim=(0, i * BAY + BAY / 2, 4), size_y=2.4)
 r.probe((0, 40, 4), (-22, 0, 0), (22, 130, 36)); r.probe((0, 84, 3), (-22, 0, 0), (22, 130, 36))
-r.meta = dict(sun=list(sd), window=dict(c=[0, LEN + .6, WC], r=WR), path=[[0, 5, 0, 4], [-.5, 24, 0, 4.2], [-1.2, 36, 0, 3.2], [0, 48, 0, 4.2], [0, 86, 0, 4.2], [4.7, 96, 0, 1.0], [2.0, 104, 0, 3], [0, 116, 0, 2.4], [0, 120, 0, .7], [0, 123.5, .12, .8], [0, 128.6, .12, 1.6]])
+r.meta.update(sun=list(sd), window=dict(c=[0, LEN + .6, WC], r=WR), path=[[0, 5, 0, 4], [-.5, 24, 0, 4.2], [-1.2, 36, 0, 3.2], [0, 48, 0, 4.2], [0, 86, 0, 4.2], [4.7, 96, 0, 1.0], [2.0, 104, 0, 3], [0, 116, 0, 2.4], [0, 120, 0, .7], [0, 123.5, .12, .8], [0, 128.6, .12, 1.6]])
 r.main(dict(
     a=dict(pos=(0, 6, 1.65), aim=(0, 60, 9), fov=80), b=dict(pos=(-6, 58, 1.65), aim=(8, 128, 11), fov=80), c=dict(pos=(.6, 111, 1.65), aim=(0, 130, 6), fov=85), d=dict(pos=(-1.5, 20.5, 1.65), aim=(-9, 24.4, 1.2), fov=70), e=dict(pos=(0, 118, 1.65), aim=(0, 30, 13), fov=85),
     f=dict(pos=(.3, 119.2, 1.55), aim=(1.7, 121, .85), fov=60), g=dict(pos=(-.5, 30, 1.65), aim=(1, 40, 5), fov=85), n=dict(pos=(0, 104, 1.65), aim=(0, 130, 6), fov=80, on=['night'], exposure=3), i=dict(pos=(4.4, 50.6, 1.5), aim=(5.2, 52.5, .9), fov=55))

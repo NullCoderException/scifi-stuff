@@ -107,9 +107,9 @@ class Room:
         return self.mesh(v, f, mat, tint, uv=t or None, smooth=smooth, angle=angle, light=light, solid=solid)
     def lathe(self, prof, mat, tint=(1, 1, 1), n=24, a0=0, a1=2 * pi, smooth=True, angle=.7, light=None, solid=True):
         """prof: [(r, z)] bottom to top"""
-        full = abs(a1 - a0 - 2 * pi) < 1e-6; L = np.concatenate([[0], np.cumsum([hypot(prof[i + 1][0] - prof[i][0], prof[i + 1][1] - prof[i][1]) for i in range(len(prof) - 1)])]); rm = max(p[0] for p in prof); k = len(prof) - 1
+        full = abs(a1 - a0 - 2 * pi) < 1e-6; disc = not solid and max(p[1] for p in prof) - min(p[1] for p in prof) < 1e-9; L = np.concatenate([[0], np.cumsum([hypot(prof[i + 1][0] - prof[i][0], prof[i + 1][1] - prof[i][1]) for i in range(len(prof) - 1)])]); rm = max(p[0] for p in prof); k = len(prof) - 1
         def fn(u, v): r, z = prof[round(v * k)]; a = a0 + (a1 - a0) * u; return (r * cos(a), r * sin(a), z)
-        return self.grid(fn, n, k, mat, tint, uv=lambda u, v: (u * (a1 - a0) * rm, L[round(v * k)]), smooth=smooth, closed_u=full, angle=angle, light=light, solid=full and solid)
+        return self.grid(fn, n, k, mat, tint, uv=lambda u, v: (u * (a1 - a0) * rm, L[round(v * k)]), smooth=smooth, closed_u=full, angle=angle, light=light, solid=full and solid, flip=disc and prof[-1][0] > prof[0][0])   # a lone disc faces up
     def tube(self, path, r, mat, tint=(1, 1, 1), n=8, closed=False, light=None, caps=True):
         """round bar along points; r a number or a function of 0..1"""
         P = [Vector(p) for p in path]; m = len(P); fr = []; up = None
