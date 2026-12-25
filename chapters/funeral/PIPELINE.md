@@ -53,6 +53,8 @@ Things that share a layer switch together, so choose layers by story and not by 
 
 - If the page lowers its resolution when it is slow, it must be able to raise it again. A 60 Hz screen never gives a frame faster than 16.7 ms, so a test like "under 12.5 ms" never passes. See `adapt` in `src/main.js`.
 
+- Never write `gl_FragDepth` in a shader that covers much of the screen. The GPU can then no longer skip hidden pixels, and a scene with trees and hills costs four times as much. For huge depth ranges use three.js's `reversedDepthBuffer` with a float depth texture.
+
 ## The voice
 
 `voice/speak.py` reads every line of `src/story.json` with Chatterbox, using a Kokoro British voice as its reference. It records up to five takes of each phrase, has Whisper read them back, and keeps the most faithful. It skips lines whose text has not changed, so edit the story and run it again. `voice/finish.py` levels them, writes the MP3s, and writes the subtitle times.
