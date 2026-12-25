@@ -58,6 +58,7 @@ vec3 lampLight(vec3 p,vec3 n){
   float wide=exp(-dot(q,q)*1.2)*.10;            // bounce from inside the room
   return col*(w+wide)*(nl*.9+.1)*15./(d2+5.);
 }
+#ifdef gl_FragColor   // fragment stage only
 float shadow(vec3 p,vec3 n){
   vec4 s=uShadowMat*vec4(p+n*.06,1.); vec3 c=s.xyz/s.w*.5+.5;
   if(any(lessThan(c.xy,vec2(.005)))||any(greaterThan(c.xy,vec2(.995)))) return 1.;
@@ -67,12 +68,13 @@ float shadow(vec3 p,vec3 n){
   vec2 e=smoothstep(vec2(.5),vec2(.42),abs(c.xy-.5));
   return mix(1.,k/8.,e.x*e.y);
 }
+void writeDepth(float w){ gl_FragDepth=log2(max(1e-6,1.+w))*uLogF; }
+#endif
 vec3 nightLight(vec3 alb,vec3 n,vec3 p,float sh){
   float back=max(dot(n,normalize(ARCH_DIR)),0.);
   vec3 amb=mix(vec3(.012,.020,.038),vec3(.040,.066,.115),n.y*.5+.5);
   amb+=vec3(.055,.024,.016)*max(0.,dot(n,normalize(vec3(uSun.x,.12,uSun.z))));
   return alb*(amb+ARCH_COL*back*.42*sh);
 }
-void writeDepth(float w){ gl_FragDepth=log2(max(1e-6,1.+w))*uLogF; }
 `;
 export const AIR_UNIFORMS = ['uTime', 'uS', 'uFlame', 'uPix', 'uLogF', 'uAir', 'uThought', 'uCam', 'uSun', 'uShadowMap', 'uShadowMat'];

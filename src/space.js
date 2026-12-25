@@ -181,7 +181,7 @@ export function buildHole(cube) {
         col+=vec3(1.,.70,.42)*.20*exp(-pow((minr-1.5)*7.,2.))*tr*(cap?0.:1.);
         gl_FragColor=vec4(col*uFade,a*uFade); }` });
   const s = new THREE.Mesh(new THREE.SphereGeometry(47.5, 40, 28), m); s.frustumCulled = false; L.scene.add(s);
-  L.update = (cam, s) => { m.uniforms.uEye.value.copy(cam.position); m.uniforms.uSwarm.value = 1 - smooth(13.9, 14.8, s); s.visible = true; };
+  L.update = (cam, s) => { m.uniforms.uEye.value.copy(cam.position); m.uniforms.uSwarm.value = 1 - smooth(13.9, 14.8, s); };
   return L;
 }
 
