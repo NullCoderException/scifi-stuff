@@ -85,8 +85,9 @@ for s in (-1, 1): r.mesh([(s * W, 0, SP - .1), (s * W, LEN, SP - .1), (s * (W - 
 def half(n=48): return [(-W - .3, 0), (W + .3, 0)] + [((W + .3) * cos(pi * k / n), SP + (HT + .3) * sin(pi * k / n)) for k in range(n + 1)]
 circ = lambda R_, z, n=96: [(R_ * cos(2 * pi * k / n), z + R_ * sin(2 * pi * k / n)) for k in range(n)]
 with r.at(T(0, LEN, 0)): r.plate(half(), [circ(WR + .5, WC), dedupe(arch(5.0, 7.4))], 2.2, 'limestone', STONE)
-for q in (-1, 1): r.box((q * (3.22 + 21.9) / 2, LEN - .02, .15), (21.9 - 3.22, .16, .42), 'limestone', WARM, .02)
-for q in (-1, 1): r.box((q * (3.22 + 21.9) / 2, LEN - .45, .012), (21.9 - 3.22, .9, .05), 'terrazzo', '#8b8178', .006)
+for q in (-1, 1): r.box((q * (3.22 + 21.9) / 2, LEN - .056, .15), (21.9 - 3.22, .10, .42), 'limestone', WARM, .02)
+for q in (-1, 1): r.box((q * (3.22 + 21.9) / 2, LEN - .51, .012), (21.9 - 3.22, .80, .05), 'terrazzo', '#8b8178', .006)   # both stop short of the wall: the window's lamps stand inside its thickness
+for q in (-1, 1): r.box((q * (3.3 + 22.2) / 2, LEN + 1.06, .7), (22.2 - 3.3, 2.08, 1.8), 'limestone', STONE, 0)   # solid foot: the baker samples a little past an edge, and the hollow wall is lit inside
 with r.at(T(0, 0, 0), Rot(pi)): r.plate(half(), [dedupe(arch(9, 13))], 2.0, 'limestone', STONE)
 with r.at(T(0, LEN - .25, WC), Rot(pi / 2, 'X')):
     r.lathe([(WR + 1.7, 0), (WR + 1.6, .22), (WR + 1.2, .26), (WR + 1.05, .45), (WR + .55, .5), (WR + .4, .30), (WR + .0, .28), (WR - .05, -1.2)], 'limestone', WARM, n=128)
