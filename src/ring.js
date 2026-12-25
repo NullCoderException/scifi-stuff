@@ -11,26 +11,37 @@ export const GROUND_Y = -1.35;
 export const LAKE = -46;
 const TOP_OCT = 25;                 // 2^25 m: continents
 
+// The valley was grown by tools/terrain.py: uplift, rivers, scree. Loaded before anything asks for a height.
+const T = { n: 0, span: 1, h: null, relief: { value: null }, cover: { value: null } };
+async function bitmap(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+}
+export async function loadTerrain(renderer) {
+  const [meta, hb, rb, cb] = await Promise.all([fetch('assets/terrain.json').then(r => r.json()), bitmap('assets/height.png'), bitmap('assets/relief.webp'), bitmap('assets/cover.webp')]);
+  const c = document.createElement('canvas'); c.width = hb.width; c.height = hb.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(hb, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height).data, n = hb.height, h = new Float32Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = j * c.width + i; h[j * n + i] = meta.lo + (d[o * 4] * 256 + d[(o + n) * 4]) / 65535 * (meta.hi - meta.lo); }
+  Object.assign(T, { n, h, span: meta.span });
+  for (const [k, b] of [['relief', rb], ['cover', cb]]) { const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; T[k].value = t; }
+}
+function grown(x, z) { // Catmull-Rom
+  const n = T.n, u = (x / T.span + 0.5) * n - 0.5, v = (z / T.span + 0.5) * n - 0.5, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, cl = q => q < 0 ? 0 : q >= n ? n - 1 : q;
+  const cr = (a, b, c, d, t) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+  const row = q => { const o = cl(q) * n; return cr(T.h[o + cl(i - 1)], T.h[o + cl(i)], T.h[o + cl(i + 1)], T.h[o + cl(i + 2)], f); };
+  return cr(row(j - 1), row(j), row(j + 1), row(j + 2), g);
+}
 /** Height near the house, metres above the doorstep. */
 function valley(x, z) {
-  const r = Math.hypot(x, z);
-  const mz = 700 * Math.sin(x / 4300 + 0.35) * smooth(300, 5000, Math.abs(x)) - 160;
-  const off = Math.abs(z - mz);
-  const wall = smooth(620, 6800, off + 420 * noise2(x / 1900, z / 1900));
-  const peaks = ridged2(x / 6100 + 4.2, z / 6100 + 1.7, 8);
-  let h = -61 + 15 * fbm2(x / 900, z / 900, 5);
-  h += wall * (420 + 3100 * peaks * peaks * 1.5) + smooth(210, 2300, off) * 230 * (0.45 + fbm2(x / 1300 + 9, z / 1300, 4));
-  h += smooth(260, -900, x) * 34 + smooth(-150, -3500, x) * 240;
-  h += smooth(9000, 30000, x) * 40;
-  const knoll = 1 - smooth(26, 430, r + 60 * noise2(x / 130, z / 130) * smooth(20, 90, r));
+  const r = Math.hypot(x, z), k = smooth(70, 260, r);
   const drift = 0.9 * fbm2(x / 26, z / 26, 3) * smooth(9, 40, r) - 0.012 * Math.max(0, r - 8);
-  return lerp(h, drift, knoll);
+  return k > 0 ? lerp(drift, grown(x, z), k) : drift;
 }
 /** Height everywhere. Returns metres and signed "above water". */
 export function groundHeight(x, z) {
   const r = Math.max(Math.abs(x), Math.abs(z));
   const rr = Math.hypot(x, z) * (1 + 0.45 * noise2(x / 3.3e4 + 7, z / 3.3e4));
-  const near = 1 - smooth(2e4, 7.5e4, Math.max(rr, r * 0.75));
+  const near = 1 - smooth(2.0e4, 3.0e4, Math.max(rr * 0.8, r));
   let h = 0, w = 0;
   if (near > 0) {
     const v = valley(x, z);
@@ -58,7 +69,7 @@ function axis(max, q) {
   const out = [0]; let r = 0;
   while (r < max) {
     const dense = smooth(500, 1500, r) * (1 - smooth(3.5e4, 9e4, r));
-    r += Math.max(3 / q, r * lerp(0.055, 0.0135, dense) / q);
+    r += Math.max(3 / q, r * lerp(0.055, 0.0105, dense) / q);
     out.push(Math.min(r, max));
   }
   return [...out.slice(1).reverse().map(v => -v), ...out];
@@ -81,6 +92,7 @@ ${AIR}
 // centroid: at a ridge line MSAA would otherwise evaluate these outside the triangle
 centroid varying vec3 vPos,vN,vUp; centroid varying vec4 vP; centroid varying float vW;
 
+uniform sampler2D uRelief,uCover; uniform float uSpan;
 // Fractal noise with cells between top (metres) and the pixel footprint: value, gradient.
 vec3 windowed(vec2 p,float top,float foot,float rough){
   float k=log2(top),j0=floor(k),f=k-j0; vec3 s=vec3(0.);
@@ -130,6 +142,13 @@ vec3 backOfRing(float foot){
   float keel=smoothstep(.985,1.,cos(p.y/HW*3.14159*6.)); col+=keel*.10;
   return col*(sun*1.15+.006)+vec3(1.,.66,.32)*(lights*.34+keel*.20);
 }
+// Bedding on a cliff: noise in (along the face, height), seen on whichever side the slope looks.
+float beds(vec2 p,float h,vec2 sl,float foot){
+  float k=smoothstep(-.35,.35,abs(sl.x)-abs(sl.y)), s=0., a=.5, L=310.; h+=p.x*.11-p.y*.07;
+  for(int i=0;i<6;i++){ float f=smoothstep(.5,2.,L*.24/foot); if(f<=0.) break;
+    float o=float(i)*7.3; s+=a*f*(mix(vnoise(vec2(p.x/L+o,h/(L*.24))),vnoise(vec2(p.y/L-o,h/(L*.24)+3.)),k)-.5)*2.; L*=.42; a*=.72; }
+  return s;
+}
 void main(){
   vec2 p=vP.xy; float r=length(p);
   vec3 toP=vPos-uCam; float dist=length(toP); vec3 V=toP/dist;
@@ -140,7 +159,10 @@ void main(){
   if(!gl_FrontFacing&&dist>2e7&&dot(V,vUp)>0.){ gl_FragColor=vec4(backOfRing(foot),1.); return; }
 
   // --- what kind of place is this
-  float local=1.-smoothstep(1.6e4,7e4,r);
+  float local=1.-smoothstep(2.0e4,3.0e4,r);
+  float grown=(1.-smoothstep(1.9e4,2.8e4,r))*smoothstep(70.,260.,r); vec2 tuv=p/uSpan+.5;
+  vec3 rel=texture2D(uRelief,tuv).rgb, cov=texture2D(uCover,tuv).rgb; vec2 sl=rel.xy*2.-1.; sl=sign(sl)*sl*sl*3.;
+  float ao=mix(1.,rel.z,grown), castLit=mix(1.,cov.x,grown);
   float top=min(.15*max(abs(p.x),abs(p.y)),exp2(25.));
   float j0=log2(max(top,1.));
   vec2 bend=(vec2(vnoise(p/1.1e7),vnoise(p/1.1e7+31.))-.5)*1.1e7*smoothstep(2e6,2e7,r)+(vec2(vnoise(p/1.7e6),vnoise(p/1.7e6+31.))-.5)*1.5e6*smoothstep(4e5,4e6,r);
@@ -152,10 +174,11 @@ void main(){
 
   // --- relief
   vec3 det=windowed(p*1.03+3.7,clamp(r*.02,1.2,2e4),foot,.92);
-  float steep=1.-dot(vN,vUp);
+  vec3 nG=normalize(vUp-sl.x*ringTan(p.x)-sl.y*vec3(0,0,1)); vec3 nB=normalize(mix(vN,nG,grown));
+  float steep=1.-dot(nB,vUp);
   float bump=mix(.10,.55,smoothstep(.02,.22,steep))*smoothstep(3.,120.,r)+.045;
-  bump*=mix(1.,.55,smoothstep(1e5,1e7,dist));
-  vec3 n=normalize(vN-bump*(det.y*ringTan(p.x)+det.z*vec3(0,0,1))*.42);
+  bump*=mix(1.,.55,smoothstep(1e5,1e7,dist))*mix(1.,.55,grown);
+  vec3 n=normalize(nB-bump*(det.y*ringTan(p.x)+det.z*vec3(0,0,1))*.42);
   float sparkle=0.;
 
   // --- colour
@@ -167,10 +190,14 @@ void main(){
   vec3 snow=vec3(.80,.86,.95);
   float slopeN=1.-dot(n,vUp);
   float rock=smoothstep(.20,.42,slopeN+det.x*.05)*smoothstep(60.,900.,r);
-  vec3 winterCol=mix(snow,vec3(.085,.090,.105),rock);
-  float forest=smoothstep(.02,.30,vnoise(p/310.)+vnoise(p/77.)*.5-.62)*smoothstep(120.,420.,r)*(1.-smoothstep(500.,1500.,vP.z+det.x*160.))*(1.-rock);
+  float bed=0.;
+  if(grown>0.&&length(sl)>.35){ bed=beds(p,vP.z,sl,foot*.5); rock=mix(rock,smoothstep(.84,1.16,length(sl)+det.x*.22-bed*1.5),grown); n=normalize(n+vUp*bed*.55*grown); }
+  else rock*=1.-grown;
+  vec3 stone=mix(vec3(.075,.078,.090),vec3(.140,.125,.118),smoothstep(-.3,.5,biome.x+det.x*.5))*(1.+.35*sin(vP.z*.021+det.x*5.+biome.x*9.))*(1.25+bed*.9);
+  vec3 winterCol=mix(snow*mix(1.,.86,grown*cov.z),stone,rock);
+  float forest=smoothstep(.02,.30,vnoise(p/310.)*.8+vnoise(p/77.)*.45+vnoise(p/23.)*.3-.70)*smoothstep(120.,420.,r)*(1.-smoothstep(500.,1500.,vP.z+det.x*160.))*(1.-rock);
   forest*=(1.-smoothstep(3e4,2e5,r))*(1.-smoothstep(12.,60.,foot));
-  winterCol=mix(winterCol,vec3(.028,.043,.050)*(1.+.8*vnoise(p/9.)),forest*.9);
+  winterCol=mix(winterCol,vec3(.028,.043,.050)*(1.+.8*vnoise(p/9.))+snow*.16*smoothstep(.45,.8,vnoise(p/6.+4.)),forest*.86);
   vec3 alb=mix(veg,winterCol,winter);
   alb*=1.+det.x*.16;
 
@@ -182,7 +209,7 @@ void main(){
   float ndS=dot(n,uSun),upS=dot(vUp,uSun);
   float day=smoothstep(-.035,.12,upS);
   vec3 sunCol=mix(vec3(1.5,.42,.12),vec3(1.62,1.52,1.38),smoothstep(-.01,.22,upS));
-  float sh=r<160.?shadow(vPos,vUp):1.;
+  float sh=(r<160.?shadow(vPos,vUp):1.)*castLit; alb*=mix(1.,ao,.75);
   vec3 night=nightLight(alb,n,vPos,sh);
   vec3 lit=alb*sunCol*max(ndS,0.)*day*1.0+alb*vec3(.10,.17,.30)*day;
   vec3 col=lit+night*(1.-day);
@@ -276,13 +303,15 @@ export function* buildRing(quality) {
   const idx = new Uint32Array((nx - 1) * (nz - 1) * 6); let k = 0;
   for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
     const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
-    idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d;
+    // split along whichever diagonal follows the ridge, or skylines come out as saw teeth
+    if (Math.abs(aP[a * 4 + 2] - aP[d * 4 + 2]) < Math.abs(aP[b * 4 + 2] - aP[c * 4 + 2])) { idx[k++] = a; idx[k++] = c; idx[k++] = d; idx[k++] = a; idx[k++] = d; idx[k++] = b; }
+    else { idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d; }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('aP', new THREE.BufferAttribute(aP, 4));
   g.setAttribute('aSlope', new THREE.BufferAttribute(aS, 2));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
-  const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: share(...AIR_UNIFORMS), side: THREE.DoubleSide });
+  const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...share(...AIR_UNIFORMS), uRelief: T.relief, uCover: T.cover, uSpan: { value: T.span } }, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, m);
   mesh.frustumCulled = false;
   return { mesh, vertices: nx * nz };

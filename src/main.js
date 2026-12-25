@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { G, C, RING_CENTER, RING_R, smooth, lerp, windowed, LY } from './world.js';
-import { buildRing, buildSky, buildNeighbours } from './ring.js';
+import { loadTerrain, buildRing, buildSky, buildNeighbours } from './ring.js';
 import { buildHouse, bakeShadow, lamp } from './house.js';
 import { buildBackdrop, buildShip, buildSwarm, buildHole, buildMail, buildGalaxy } from './space.js';
 import { viewAt, place, S_MIN, S_MAX } from './path.js';
@@ -33,6 +33,7 @@ async function build() {
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping; renderer.autoClear = false; renderer.sortObjects = true;
   post = new Post(renderer, phone ? 2 : 4);
   say('Building the valley', 0.03); await pause();
+  await loadTerrain(renderer);
   const it = buildRing(phone ? 0.62 : Math.min(1, quality)); let r; while (!(r = it.next()).done) { say('Building the valley', 0.03 + r.value * 0.5); await pause(); }
   near = new THREE.Scene(); ringGroup = r.value.mesh; ringGroup.renderOrder = -1; near.add(ringGroup);
   say('Building the house', 0.56); await pause();
