@@ -69,3 +69,5 @@ h1{font-weight:300;font-size:clamp(46px,8.2vw,124px);line-height:.94;letter-spac
 @media(max-width:700px) and (orientation:portrait){#intro{justify-content:flex-start;padding-top:11vh}h1{font-size:15vw}}
 @media(max-height:520px){h1{font-size:44px}#loading,#start{margin-top:16px}#line{bottom:62px;font-size:19px}#thought{bottom:18px}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+
+#shelf a{color:inherit;text-underline-offset:3px;pointer-events:auto}
