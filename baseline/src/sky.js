@@ -40,6 +40,8 @@ export function earth(L) {
       float soil = smoothstep(4.2, 1.0, d + fbm(p * .5) * 2.); c = mix(c, vec3(.052, .034, .024), soil); float rt = abs(fbm(vec2(p.x * .55, p.y * .16)) - .5); c = mix(c, vec3(.17, .11, .07), smoothstep(.020, .008, rt) * smoothstep(8.5, 1., d) * .8);
       float snow = smoothstep(.75, .55, d + .3 * fbm(p * 1.3)); c = mix(c, vec3(.80, .84, .92), snow);
       c *= exp(-max(d - 40., 0.) * .010); o = vec4(enc(c * (uSky * 2.2 + vec3(.085, .06, .04) * uGlow)), 1.); }` });
+  // the stair is a crooked tunnel: earth behind it, so no sky shows round its edges
+  { const q = L.rooms.stairs, up = q.slice(q.length / 2).reverse(), dn = q.slice(0, q.length / 2), sh = new THREE.Shape([...dn.map(p => new THREE.Vector2(p[0] + 2, p[1] - 4)), ...up.reverse().map(p => new THREE.Vector2(p[0] - 3, Math.min(p[1] + 8, 95.2 - Math.max(0, 24 - p[0]) * .12)))]), m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: 0x16141a })); m.position.z = -9; G.add(m); }
   // before a room has arrived, its hole in the hill is only dark
   G.blind = {}; for (const [n, q] of Object.entries(L.rooms)) { const m = G.blind[n] = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(q.map(p => new THREE.Vector2(p[0], p[1])))), new THREE.MeshBasicMaterial({ color: 0x05060a })); m.position.z = .10; G.add(m); }
   const geo = new THREE.ShapeGeometry(s, 1); geo.setAttribute('rim', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2)); const face = new THREE.Mesh(geo, mat); face.position.z = .16; G.add(face);
