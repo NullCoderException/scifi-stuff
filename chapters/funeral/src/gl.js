@@ -25,12 +25,16 @@ export async function materials(renderer, base, small, tick) {
   }
   return out;
 }
+// Edges are averaged over four samples. One very bright sample would drown a dark bar in front of it, so each sample is squeezed
+// before the average (enc) and stretched again after it (dec). ENC is 0 where a picture is not multisampled, such as the mirror.
+export const ENC = { value: 1.5 };
 export const GLSL = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2DArray; precision highp samplerCube;
 #define NLAY ${NLAY}
 #define NGLOW ${NGLOW}
 #define PI 3.14159265
 vec3 unlog(vec3 e, float m){ e = clamp(e, 0., 1.); return exp2((e - 1.) * 11.) * m * step(.002, e); }
+uniform float uEnc; vec3 enc(vec3 c){ return c / (1. + uEnc * max(c.r, max(c.g, c.b))); } vec3 dec(vec3 c){ return c / max(1. - uEnc * max(c.r, max(c.g, c.b)), .003); }
 float lum(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
@@ -105,7 +109,7 @@ float ggx(float nh, float a){ float d = nh * nh * (a * a - 1.) + 1.; return a * 
 void main(){
   if(uClip > -900. && vP.y < uClip) discard;
   vec3 k = vec3(kAt(0, vP), kAt(1, vP), kAt(2, vP));
-  if(vMat >= 128){ vec3 g = uGlow[vMat - 128]; int l = int(g.y); vec3 V = normalize(uEye - vP), N = normalize(vN); vec3 c = glowface(pow(clamp(vTint, 0., 1.), vec3(2.2)), g, V, N) * g.x * (l == 0 ? k.x : l == 1 ? k.y : k.z); o = vec4(max(seen(c, vP), 0.), 1.); return; }
+  if(vMat >= 128){ vec3 g = uGlow[vMat - 128]; int l = int(g.y); vec3 V = normalize(uEye - vP), N = normalize(vN); vec3 c = glowface(pow(clamp(vTint, 0., 1.), vec3(2.2)), g, V, N) * g.x * (l == 0 ? k.x : l == 1 ? k.y : k.z); o = vec4(enc(max(seen(c, vP), 0.)), 1.); return; }
   vec2 m = uMat[vMat]; vec2 st = vUv / m.x; vec4 al = texture(uAlb, vec3(st, float(vMat))); vec3 nr = texture(uNrm, vec3(st, float(vMat))).rgb;
   vec3 V = normalize(uEye - vP), N = normalize(vN); if(!gl_FrontFacing) N = -N; vec3 Ng = N;
   vec3 dx = dFdx(vP), dy = dFdy(vP); vec2 du = dFdx(vUv), dv = dFdy(vUv); vec3 p1 = cross(dy, N), p2 = cross(N, dx), Tn = p1 * du.x + p2 * dv.x, Bn = p1 * du.y + p2 * dv.y; float iv = inversesqrt(max(max(dot(Tn, Tn), dot(Bn, Bn)), 1e-20));
@@ -143,7 +147,7 @@ void main(){
     vec3 H = normalize(L + V); float nh = max(dot(N, H), 0.), vh = max(dot(V, H), 0.), g = .5 / mix(2. * max(nl, 0.) * nv, max(nl, 0.) + nv, a) ;
     vec3 Fl = F0 + (1. - F0) * pow(1. - vh, 5.); float at = 1. / (d2 + .03) * smoothstep(40., 20., d);
     c += uLampC * at * sh * max(nl, 0.) * (alb * (1. - metal) / PI + min(ggx(nh, max(a, .02)) * g, 40.) * Fl) + alb * uLampC * .012 / (1.5 + d2) * (1. - metal); }
-  o = vec4(max(seen(c, vP), 0.), 1.);
+  o = vec4(enc(max(seen(c, vP), 0.)), 1.);
 }`;
 const SHADOWF = /* glsl */`${GLSL} in vec3 vP; uniform vec3 uLampP; layout(location=0) out vec4 o; void main(){ o = vec4(distance(vP, uLampP)); }`;
 const SHADOWV = /* glsl */`${GLSL} in vec3 position; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;

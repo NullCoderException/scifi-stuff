@@ -78,7 +78,7 @@ for i in range(NB):
     for s in (-1, 1): side_bay(s, i)
 for i in range(NB):
     for s in (-1, 1):
-        y0, y1 = i * BAY + .7, i * BAY + BAY - .7; p = [(0, 0), (.10, 0), (.14, .10), (.30, .18), (.34, .34), (.62, .52), (.66, .66), (.8, .70), (.8, .9), (0, .9)]; e = [(s * W, y1, SP - .55), (s * W, y0, SP - .55)]; e = e if s > 0 else e[::-1]; r.sweep([(-a, b) for a, b in p][::-1], e, 'limestone', WARM)
+        y0, y1 = i * BAY + .7, i * BAY + BAY - .7; p = [(0, 0), (.10, 0), (.14, .10), (.30, .18), (.34, .34), (.62, .52), (.66, .66), (.8, .70), (.8, .9), (0, .9)]; e = [(s * W, y1, SP - .55), (s * W, y0, SP - .55)]; e = e if s > 0 else e[::-1]; r.sweep(p, e, 'limestone', WARM)
         r.box((s * (W - .08), i * BAY + 1.65, .5), (.3, 1.3, 1.0), 'limestone', '#cfc4b4', .03); r.box((s * (W - .08), i * BAY + BAY - 1.65, .5), (.3, 1.3, 1.0), 'limestone', '#cfc4b4', .03)
 for s in (-1, 1): r.mesh([(s * W, 0, SP - .1), (s * W, LEN, SP - .1), (s * (W - .02), LEN, SP + 1.2), (s * (W - .02), 0, SP + 1.2)], [(0, 1, 2, 3)], 'limestone', WARM, flip=s < 0)
 # end walls
@@ -86,6 +86,7 @@ def half(n=48): return [(-W - .3, 0), (W + .3, 0)] + [((W + .3) * cos(pi * k / n
 circ = lambda R_, z, n=96: [(R_ * cos(2 * pi * k / n), z + R_ * sin(2 * pi * k / n)) for k in range(n)]
 with r.at(T(0, LEN, 0)): r.plate(half(), [circ(WR + .5, WC), dedupe(arch(5.0, 7.4))], 2.2, 'limestone', STONE)
 for q in (-1, 1): r.box((q * (3.22 + 21.9) / 2, LEN - .02, .15), (21.9 - 3.22, .16, .42), 'limestone', WARM, .02)
+for q in (-1, 1): r.box((q * (3.22 + 21.9) / 2, LEN - .45, .012), (21.9 - 3.22, .9, .05), 'terrazzo', '#8b8178', .006)
 with r.at(T(0, 0, 0), Rot(pi)): r.plate(half(), [dedupe(arch(9, 13))], 2.0, 'limestone', STONE)
 with r.at(T(0, LEN - .25, WC), Rot(pi / 2, 'X')):
     r.lathe([(WR + 1.7, 0), (WR + 1.6, .22), (WR + 1.2, .26), (WR + 1.05, .45), (WR + .55, .5), (WR + .4, .30), (WR + .0, .28), (WR - .05, -1.2)], 'limestone', WARM, n=128)
@@ -293,5 +294,6 @@ r.probe((0, 40, 4), (-22, 0, 0), (22, 130, 36)); r.probe((0, 84, 3), (-22, 0, 0)
 r.meta.update(sun=list(sd), window=dict(c=[0, LEN + .6, WC], r=WR), path=[[0, 5, 0, 4], [-.5, 24, 0, 4.2], [-1.2, 36, 0, 3.2], [0, 48, 0, 4.2], [0, 86, 0, 4.2], [4.7, 96, 0, 1.0], [2.0, 104, 0, 3], [0, 116, 0, 2.4], [0, 120, 0, .7], [0, 123.5, .12, .8], [0, 128.6, .12, 1.6]])
 r.main(dict(
     a=dict(pos=(0, 6, 1.65), aim=(0, 60, 9), fov=80), b=dict(pos=(-6, 58, 1.65), aim=(8, 128, 11), fov=80), c=dict(pos=(.6, 111, 1.65), aim=(0, 130, 6), fov=85), d=dict(pos=(-1.5, 20.5, 1.65), aim=(-9, 24.4, 1.2), fov=70), e=dict(pos=(0, 118, 1.65), aim=(0, 30, 13), fov=85),
+    k=dict(pos=(2, 60, 1.65), aim=(-20, 72, 13), fov=40), l=dict(pos=(-3, 122, 1.3), aim=(-7, 131, .6), fov=60),
     f=dict(pos=(.3, 119.2, 1.55), aim=(1.7, 121, .85), fov=60), g=dict(pos=(-.5, 30, 1.65), aim=(1, 40, 5), fov=85), n=dict(pos=(0, 104, 1.65), aim=(0, 130, 6), fov=80, on=['night'], exposure=3), i=dict(pos=(4.4, 50.6, 1.5), aim=(5.2, 52.5, .9), fov=55))
 )

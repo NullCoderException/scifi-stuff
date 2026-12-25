@@ -1,6 +1,6 @@
 // One baked room: meshes, light layers, probes, floor reflection, moving parts.
 import * as THREE from 'three';
-import { V3, clamp, image, surface, probeCube, blackCube, NLAY, NGLOW } from './gl.js';
+import { ENC, V3, clamp, image, surface, probeCube, blackCube, NLAY, NGLOW } from './gl.js';
 let worker, jobs = new Map(), nid = 0;
 function unpack(url) { worker ??= Object.assign(new Worker(new URL('./unpack.js', import.meta.url)), { onmessage: ({ data }) => { const j = jobs.get(data.id); jobs.delete(data.id); data.error ? j[1](Error(data.error)) : j[0](data); } }); return new Promise((a, b) => { jobs.set(++nid, [a, b]); worker.postMessage({ url: new URL(url, location.href).href, id: nid }); }); }
 let none; const tiny = () => none ??= Object.assign(new THREE.DataTexture(new Uint8Array(4), 1, 1), { needsUpdate: true });
@@ -9,7 +9,7 @@ const web = p => V3(p[0], p[2], -p[1]);
 
 export function sharedUniforms(mats, shadow) {
   const m = mats.list, sizes = Array.from({ length: 32 }, (_, i) => new THREE.Vector2(m[i]?.size || 1, m[i]?.metal || 0));
-  return { uAlb: { value: mats.a }, uNrm: { value: mats.n }, uMat: { value: sizes }, uTime: { value: 0 }, uEye: { value: V3() }, uLampP: { value: V3() }, uLampC: { value: V3() }, uShadow: { value: shadow.rt.texture }, uShadowOn: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uClip: { value: -999 }, uRefl: { value: tiny() }, uReflOn: { value: new THREE.Vector4(0, 0, .1, 6) }, uFlick: { value: 1 } };
+  return { uEnc: ENC, uAlb: { value: mats.a }, uNrm: { value: mats.n }, uMat: { value: sizes }, uTime: { value: 0 }, uEye: { value: V3() }, uLampP: { value: V3() }, uLampC: { value: V3() }, uShadow: { value: shadow.rt.texture }, uShadowOn: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uClip: { value: -999 }, uRefl: { value: tiny() }, uReflOn: { value: new THREE.Vector4(0, 0, .1, 6) }, uFlick: { value: 1 } };
 }
 export class Room {
   /** opt: { small, tick } */
@@ -49,7 +49,7 @@ export class Mirror {
     const m = new THREE.Matrix4().set(1, 0, 0, 0, 0, -1, 0, 2 * y, 0, 0, 1, 0, 0, 0, 0, 1); this.cam.matrixWorld.multiplyMatrices(m, cam.matrixWorld); this.cam.matrixWorldInverse.copy(this.cam.matrixWorld).invert(); this.cam.projectionMatrix.copy(cam.projectionMatrix); this.cam.projectionMatrixInverse.copy(cam.projectionMatrixInverse); this.cam.matrixWorldAutoUpdate = false;
     // the mirrored view keeps the eye where it is, so shade it from the mirrored eye
     const eye = shared.uEye.value.y, on = shared.uReflOn.value.x; shared.uEye.value.y = 2 * y - eye; shared.uClip.value = y + .004; shared.uReflOn.value.x = 0; const a = shared.uRefl.value; shared.uRefl.value = tiny();
-    const hid = []; scene.traverse(q => { if (q.userData.noMirror && q.visible) { hid.push(q); q.visible = false; } }); renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(scene, this.cam); hid.forEach(q => q.visible = true); shared.uRefl.value = this.rt.texture; void a; shared.uEye.value.y = eye; shared.uClip.value = -999; shared.uReflOn.value.x = on;
+    const hid = []; scene.traverse(q => { if (q.userData.noMirror && q.visible) { hid.push(q); q.visible = false; } }); const k = ENC.value; ENC.value = 0; renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(scene, this.cam); ENC.value = k; hid.forEach(q => q.visible = true); shared.uRefl.value = this.rt.texture; void a; shared.uEye.value.y = eye; shared.uClip.value = -999; shared.uReflOn.value.x = on;
   }
 }
 export { clamp };

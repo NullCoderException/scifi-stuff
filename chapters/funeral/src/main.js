@@ -9,11 +9,11 @@ import { Dust, Leaves, Fleet, rnd } from './bits.js';
 import { Sound } from './sound.js';
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), body = document.body, web = p => V3(p[0], p[2], -p[1]), wait = s => new Promise(r => timers.push({ t: now + s, r }));
 const touch = matchMedia('(pointer:coarse)').matches, small = Q.has('small') || (touch && Math.min(screen.width, screen.height) < 900), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-let now = 0, timers = [], story, times = {}, shared, hull, skiff, lampRoom, cur = null, mode = 'title', auto = false, paused = false, taken = new Set(), scale = small ? 1 : Math.min(devicePixelRatio, 1.5), slow = 0;
+let now = 0, timers = [], story, times = {}, shared, hull, skiff, lampRoom, cur = null, mode = 'title', auto = false, paused = false, taken = new Set(), scale = small ? 1 : 1.5, slow = 0;
 const cv = $('#view'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: Q.has('shot') }); R.outputColorSpace = THREE.LinearSRGBColorSpace; R.toneMapping = THREE.NoToneMapping; R.info.autoReset = false; R.debug.checkShaderErrors = Q.has('shot');
 const post = new Post(R, { samples: small ? 2 : 4 }), mirror = new Mirror(), shadow = new LampShadow(small ? 384 : 768), cam = new THREE.PerspectiveCamera(70, 1, .05, 4000), snd = new Sound();
 const me = { x: 0, y: 0, z: 0, s: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, bob: 0, looked: -9, as: 0 }, hand = { on: false, k: 0, p: V3(), v: V3(), sway: new THREE.Vector2() };
-function size() { const w = innerWidth, h = innerHeight, k = Math.min(scale, 2400 / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k); R.setPixelRatio(1); R.setSize(W, H, false); post.size(W, H); mirror.size(W, H); cam.aspect = w / h; shared?.uRes.value.set(W, H); }
+function size() { const w = innerWidth, h = innerHeight, k = Math.min(scale, 2560 / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k); R.setPixelRatio(1); R.setSize(W, H, false); post.size(W, H); mirror.size(W, H); cam.aspect = w / h; shared?.uRes.value.set(W, H); }
 addEventListener('resize', size);
 
 // ---------------------------------------------------------------- speech
