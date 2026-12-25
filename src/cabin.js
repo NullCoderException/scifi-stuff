@@ -10,8 +10,7 @@ export const canSpot = { at: { value: new THREE.Vector2() }, down: { value: 1 } 
 
 export async function inflate(url) {
   const r = await grab(url);
-  const raw = await r.arrayBuffer(), [a, b] = new Uint8Array(raw, 0, 2);
-  if (a !== 0x1f || b !== 0x8b) return raw;       // some hosts unpack it on the way
+  const text = atob((await r.json()).gzip), raw = new Uint8Array(text.length); for (let i = 0; i < raw.length; i++) raw[i] = text.charCodeAt(i);
   return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 export async function lightmap(url, renderer) {
@@ -21,7 +20,7 @@ export async function lightmap(url, renderer) {
 }
 export async function loadCabin(renderer) {
   const names = ['near-lamp', 'near-sky', 'in-lamp', 'in-sky', 'out-sky'];
-  const [meta, bin, ...tx] = await Promise.all([fetch('assets/house.json').then(r => r.json()), inflate('assets/house.bin'), ...names.map(n => lightmap(`assets/house-${n}.webp`, renderer))]);
+  const [meta, bin, ...tx] = await Promise.all([fetch('assets/house.json').then(r => r.json()), inflate('assets/house-data.json'), ...names.map(n => lightmap(`assets/house-${n}.webp`, renderer))]);
   D.meta = meta; D.bin = bin; names.forEach((n, i) => { D.tex[n] = tx[i]; });
 }
 

@@ -3,12 +3,13 @@ middle, drawn into long rows, then lit from inside.
 
     python tools/nebula.py out_dir
 
-Writes nebula.bin: gzip of N*N*N*2 bytes, density then starlight.
+Writes nebula-data.json: gzip of N*N*N*2 bytes, density then starlight.
 """
-import sys, os, gzip, time
+import sys, os, time
 import numpy as np
 from scipy.ndimage import map_coordinates, gaussian_filter
 from PIL import Image
+from pack import pack
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'assets'; N = 144; rs = np.random.RandomState(3); t0 = time.time()
 k = np.fft.fftfreq(N) * N; kx, ky, kz = np.meshgrid(k, k, k[:N // 2 + 1], indexing='ij'); K = np.sqrt(kx ** 2 + ky ** 2 + kz ** 2); K[0, 0, 0] = 1
 def field(beta, lo=1.5, hi=60):
@@ -28,5 +29,5 @@ nt, npz, nr = 256, 128, 110; th = (np.arange(nt) + .5) / nt * 2 * np.pi; ph = np
 S = np.exp(-np.cumsum(map_coordinates(D, w, order=1, cval=0), 2) * (1.75 / nr) * 6.5); r0 = np.sqrt(X ** 2 + Y ** 2 + Z ** 2) + 1e-6
 lit = map_coordinates(S, [(np.arctan2(Z, X) % (2 * np.pi)) / (2 * np.pi) * nt - .5, (1 - Y / r0) / 2 * npz - .5, r0 / 1.75 * nr - .5], order=1, mode='nearest'); lit = .72 * lit + .28 * gaussian_filter(lit, 5)
 b = np.stack([np.sqrt(np.clip(D / 3.2, 0, 1)), np.sqrt(np.clip(lit, 0, 1))], -1); b = (b * 255 + rs.rand(*b.shape) * .8).astype(np.uint8).transpose(2, 1, 0, 3)      # texture order: x fastest
-open(os.path.join(OUT, 'nebula.bin'), 'wb').write(gzip.compress(b.tobytes(), 7)); print('nebula.bin', os.path.getsize(os.path.join(OUT, 'nebula.bin')) // 1024, 'KB', round(time.time() - t0), 's')
+pack(os.path.join(OUT, 'nebula-data.json'), b.tobytes()); print('nebula-data.json', os.path.getsize(os.path.join(OUT, 'nebula-data.json')) // 1024, 'KB', round(time.time() - t0), 's')
 im = (np.array([.95, .22, .30]) * (D * lit).sum(1)[..., None] + np.array([.2, .6, .7]) * (D * lit ** 3).sum(1)[..., None]); Image.fromarray(np.clip(im / np.percentile(im, 99.5) * 255, 0, 255).astype(np.uint8)).resize((800, 800)).save('/tmp/w/neb.jpg')

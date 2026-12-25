@@ -52,7 +52,7 @@ export function buildBackdrop(q) {
 
 // ---------------------------------------------------------------- a ship, stopping to look
 const S = { meta: null, bin: null };
-export async function loadShip() { [S.meta, S.bin] = await Promise.all([fetch('assets/ship.json').then(r => r.json()), inflate('assets/ship.bin')]); }
+export async function loadShip() { [S.meta, S.bin] = await Promise.all([fetch('assets/ship.json').then(r => r.json()), inflate('assets/ship-data.json')]); }
 export function buildShip(q) {
   const L = layer({ name: 'ship', unit: 1e5, near: 0.4, far: 6000, opacity: s => windowed(s, 6.55, 8.4, 0.35) });
   const e = S.meta, n = e.verts, g = new THREE.BufferGeometry(), at = (T, k, c) => new T(S.bin, e[k], c), pos0 = at(Uint16Array, 'pos', n * 4), kind = new Uint8Array(n); for (let i = 0; i < n; i++) kind[i] = pos0[i * 4 + 3];
@@ -206,7 +206,7 @@ export function buildHole(cube) {
 
 // ---------------------------------------------------------------- between the stars
 const NEB = { bin: null };
-export async function loadNebula() { NEB.bin = await inflate('assets/nebula.bin'); }
+export async function loadNebula() { NEB.bin = await inflate('assets/nebula-data.json'); }
 export function buildMail(q) {
   const L = layer({ name: 'mail', unit: LY, near: 0.0005, far: 6000, opacity: s => windowed(s, 16.95, 18.5, 0.6) });
   const r = rng(31), pos = [], col = [], par = [], inhabited = [[0, 0, 0]];

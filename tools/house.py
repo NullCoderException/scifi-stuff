@@ -7,9 +7,10 @@ window and its sill, `in` the room, `out` the logs, roof and snow. Each gets a l
 the lamp's light in rgb (divided by plain distance falloff, so it stays in range) and the
 sky's in alpha.
 """
-import sys, os, json, math, time, gzip
+import sys, os, json, math, time
 import numpy as np
 from numpy.linalg import norm
+from pack import pack as pack_file
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'assets'
 PREVIEW = '--preview' in sys.argv
@@ -487,7 +488,7 @@ def export(res):
         for name, a in (('pos', pos), ('nor', nor), ('col', col), ('uv', q[first].astype(np.uint16)), ('grain', gr), ('idx', inv.astype(np.uint32))):
             b = a.tobytes(); e[name] = off; off += len(b); blob.append(b)
         meta[g.name] = e
-    open(f'{OUT}/house.bin', 'wb').write(gzip.compress(b''.join(blob), 9)); open(f'{OUT}/house.json', 'w').write(json.dumps(meta)); print(json.dumps({k: (v['verts'], v['tris']) for k, v in meta.items()}), off // 1024, 'KB')
+    pack_file(f'{OUT}/house-data.json', b''.join(blob)); open(f'{OUT}/house.json', 'w').write(json.dumps(meta)); print(json.dumps({k: (v['verts'], v['tris']) for k, v in meta.items()}), off // 1024, 'KB')
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); t0 = time.time(); logs(); foundation(); roof(); door(); yard(); window(); interior(); print('built', round(time.time() - t0), 's', [sum(map(len, g.F)) for g in (near, room, shell)], flush=True)

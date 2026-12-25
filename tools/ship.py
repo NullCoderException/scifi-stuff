@@ -2,16 +2,17 @@
 
     python tools/ship.py out_dir [--preview]
 
-One unit is a hundred kilometres. Bow toward +x, y up. Writes ship.bin and ship.json.
+One unit is a hundred kilometres. Bow toward +x, y up. Writes ship-data.json and ship.json.
 The light is baked per vertex: rgb is the sunline, bounced, and alpha is how open the spot is to the sky.
 """
-import sys, os, json, math, time, gzip
+import sys, os, json, math, time
 import numpy as np
 from numpy.linalg import norm
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'assets'; PREVIEW = '--preview' in sys.argv
 from house import Group, box, sweep, lathe, grid, hexc, rot
 from terrain import fbm, smooth
+from pack import pack as pack_file
 HULL, PARK, TOWER, RIB, SUN, WATER, ENGINE, FACE, DECK = range(9)
 g = Group('ship'); rnd = np.random.RandomState(8); L = 15.0
 half = lambda x: 6.6 * np.clip(1 - np.abs(np.where(x > 0, x / L, x / (L * .97))) ** np.where(x > 0, 2.0, 3.2), 0, 1) ** np.where(x > 0, .74, .50)
@@ -105,7 +106,7 @@ def pack():
     v = slice(None); n = len(g.V); lo, hi = g.V.min(0), g.V.max(0); pos = np.zeros((n, 4), np.uint16); pos[:, :3] = np.round((g.V[v] - lo) / (hi - lo) * 65535); pos[:, 3] = g.K[v]
     nor = np.zeros((n, 4), np.int8); nor[:, :3] = np.round(g.N[v] * 127); col = np.zeros((n, 4), np.uint8); col[:, :3] = np.round(np.clip(g.C[v], 0, 1) ** .5 * 255); e = {'lo': lo.tolist(), 'hi': hi.tolist(), 'verts': n, 'tris': len(g.F)}; blob, off = [], 0
     for name, a in (('pos', pos), ('nor', nor), ('col', col), ('lit', np.round(g.lit * 255).astype(np.uint8)), ('idx', g.F.astype(np.uint32))): b = a.tobytes(); e[name] = off; off += len(b); blob.append(b)
-    open(f'{OUT}/ship.bin', 'wb').write(gzip.compress(b''.join(blob), 9)); open(f'{OUT}/ship.json', 'w').write(json.dumps(e)); print(n, 'verts', len(g.F), 'tris', os.path.getsize(f'{OUT}/ship.bin') // 1024, 'KB')
+    pack_file(f'{OUT}/ship-data.json', b''.join(blob)); open(f'{OUT}/ship.json', 'w').write(json.dumps(e)); print(n, 'verts', len(g.F), 'tris', os.path.getsize(f'{OUT}/ship-data.json') // 1024, 'KB')
 if __name__ == '__main__':
     t0 = time.time()
     for f in (hull, bowl, houses, ribs, g.done, bake, pack): f(); print(f.__name__, round(time.time() - t0), 's', flush=True)
