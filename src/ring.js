@@ -148,13 +148,14 @@ float footprints(vec2 p,out vec2 g){
 vec3 backOfRing(float foot){
   // Underside: keels, conduits, docks, and a lot of lit windows.
   vec2 p=vP.xy; vec3 n=-vUp; float sun=max(dot(n,uSun),0.);
-  float k=floor(log2(foot*26.)/2.)*2.; float c=exp2(k);
+  // three sizes of plate, handed on smoothly as you back away, with seams never thinner than a pixel
+  float lk=log2(foot*26.)/2., k=floor(lk)*2., fr=fract(lk);
   vec3 col=vec3(.10,.105,.115); float lights=0.;
-  for(int i=0;i<3;i++){ float cc=min(c*exp2(float(i)*2.),6e7); vec2 q=p/cc*vec2(.5,1.); vec2 id=floor(q),f=fract(q);
-    float hsh=hash12(id+float(i)*17.+k); col*=.72+.55*hsh;
-    float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y)); col*=mix(.55,1.,smoothstep(.0,.05,e));
-    lights+=step(.93,hsh)*smoothstep(.2,.0,abs(f.y-.5))*.5; }
-  float keel=smoothstep(.985,1.,cos(p.y/HW*3.14159*6.)); col+=keel*.10;
+  for(int i=0;i<3;i++){ float o=k+float(i)*2., wt=i==0?1.-fr:i==2?fr:1.; float cc=min(exp2(o),6e7), px=foot/cc; vec2 q=p/cc*vec2(.5,1.); vec2 id=floor(q),f=fract(q);
+    float hsh=hash12(id+mod(o,64.)*8.5); col*=mix(1.,.72+.55*hsh,wt);
+    float e=min(min(f.x,1.-f.x)*2.,min(f.y,1.-f.y)), wd=max(.06,px*1.6); col*=1.-.45*wt*min(1.,.06/wd)*smoothstep(wd,0.,e);
+    lights+=wt*step(.93,hsh)*smoothstep(.2,.0,abs(f.y-.5))*.5; }
+  float keel=mix(smoothstep(.985,1.,cos(p.y/HW*3.14159*6.)),.03,smoothstep(.35,1.4,foot/(.0092*HW))); col+=keel*.10;
   return col*(sun*1.15+.006)+vec3(1.,.66,.32)*(lights*.34+keel*.20);
 }
 // Bedding on a cliff: noise in (along the face, height), seen on whichever side the slope looks.
@@ -328,20 +329,30 @@ export function* buildRing(quality) {
   yield 0.95;
   const pA = new THREE.BufferAttribute(aP, 4), sA = new THREE.BufferAttribute(aS, 2);
   const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...share(...AIR_UNIFORMS), uRelief: T.relief, uCover: T.cover, uLandB: N.landB, uLandM: N.landM, uLandC: N.landC, uLifeB: N.lifeB, uLifeM: N.lifeM, uLifeC: N.lifeC, uSpans: N.spans, uSpan: { value: T.span } }, side: THREE.DoubleSide });
+  // The grid is a cross of fine rows, so far from both axes its cells are long and thin. Merge vertices, in steps of
+  // two, until a cell is about as big as its distance from the lamp calls for. Every tile merges alike, so nothing cracks.
+  const BLOCK = 32, to = new Uint32Array(nx * nz), near = (v, i, n) => { const a = v[i], b = v[Math.min(n - 1, i + BLOCK)]; return a <= 0 && b >= 0 ? 0 : Math.min(Math.abs(a), Math.abs(b)); };
+  const cell = r => Math.max(3, r * lerp(0.055, 0.0105, smooth(500, 1500, r) * (1 - smooth(3.5e4, 9e4, r)))) / quality;
+  const merge = (size, step) => { let k = 1; while (k < BLOCK && k * 2 * step <= size * 1.15) k *= 2; return k; };
+  for (let J = 0; J < nz; J += BLOCK) for (let I = 0; I < nx; I += BLOCK) {
+    const i1 = Math.min(nx - 1, I + BLOCK), j1 = Math.min(nz - 1, J + BLOCK), size = cell(Math.hypot(near(xs, I, nx), near(zs, J, nz)));
+    let dx = 0, dz = 0; for (let i = I; i < i1; i++) dx = Math.max(dx, xs[i + 1] - xs[i]); for (let j = J; j < j1; j++) dz = Math.max(dz, zs[j + 1] - zs[j]);
+    const a = merge(size, dx || 1e12), b = Math.max(Math.abs(zs[J]), Math.abs(zs[j1])) > HW * 0.9 ? 1 : merge(Math.min(size, HW * 0.012), dz || 1e12);     // the rim wall keeps every row
+    for (let j = J; j < Math.min(nz, J + BLOCK); j++) for (let i = I; i < Math.min(nx, I + BLOCK); i++) to[j * nx + i] = (j === nz - 1 ? j : j - (j - J) % b) * nx + (i === nx - 1 ? i : i - (i - I) % a);
+  }
   // cut into tiles, so that whatever is behind the camera costs nothing
-  const mesh = new THREE.Group(), TILE = 112, at = new THREE.Vector3(), box = new THREE.Box3();
+  const mesh = new THREE.Group(), TILE = 128, at = new THREE.Vector3(), box = new THREE.Box3();
   const spot = o => { const t = aP[o] / RING_R, q = RING_R - aP[o + 2] - GROUND_Y, half = Math.sin(t / 2); return at.set(q * Math.sin(t), aP[o + 2] + GROUND_Y + 2 * q * half * half, aP[o + 1]); };
   for (let J = 0; J < nz - 1; J += TILE) for (let I = 0; I < nx - 1; I += TILE) {
     const j1 = Math.min(nz - 1, J + TILE), i1 = Math.min(nx - 1, I + TILE), idx = new Uint32Array((j1 - J) * (i1 - I) * 6); let k = 0;
     box.makeEmpty();
     for (let j = J; j <= j1; j++) for (let i = I; i <= i1; i++) box.expandByPoint(spot((j * nx + i) * 4));
     for (let j = J; j < j1; j++) for (let i = I; i < i1; i++) {
-      const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
+      const o = j * nx + i, a = to[o], b = to[o + 1], c = to[o + nx], d = to[o + nx + 1], tri = (p, q, r) => { if (p !== q && q !== r && r !== p) { idx[k++] = p; idx[k++] = q; idx[k++] = r; } };
       // split along whichever diagonal follows the ridge, or skylines come out as saw teeth
-      if (Math.abs(aP[a * 4 + 2] - aP[d * 4 + 2]) < Math.abs(aP[b * 4 + 2] - aP[c * 4 + 2])) { idx[k++] = a; idx[k++] = c; idx[k++] = d; idx[k++] = a; idx[k++] = d; idx[k++] = b; }
-      else { idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d; }
+      if (Math.abs(aP[a * 4 + 2] - aP[d * 4 + 2]) < Math.abs(aP[b * 4 + 2] - aP[c * 4 + 2])) { tri(a, c, d); tri(a, d, b); } else { tri(a, c, b); tri(b, c, d); }
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('aP', pA); g.setAttribute('aSlope', sA); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    const g = new THREE.BufferGeometry(); g.setAttribute('aP', pA); g.setAttribute('aSlope', sA); g.setIndex(new THREE.BufferAttribute(idx.slice(0, k), 1));
     g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius = g.boundingSphere.radius * 1.03 + 2; mesh.add(new THREE.Mesh(g, m));
   }
   return { mesh, vertices: nx * nz };

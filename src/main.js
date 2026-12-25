@@ -199,11 +199,16 @@ function hud(now) {
   $('where').textContent = st.s < .7 ? 'The lamp' : q.name; $('size').textContent = sayDistance(d) + ' from the lamp'; $('lag').textContent = `Light takes ${sayTime(d / C)}`;
   $('ruler').children[LANDMARKS.length + 1].style.top = rs(st.s) * 100 + '%'; const L = lightOut(), m = $('ruler').children[LANDMARKS.length + 2]; if (L > 1) { m.style.display = 'block'; m.style.top = rs(Math.min(S_MAX, Math.log10(L))) * 100 + '%'; m.title = 'Your light: ' + sayDistance(L) + ' out'; $('yours').textContent = 'Your light is ' + sayDistance(L) + ' out'; }
 }
-let last = 0, slow = 0, frames = 0;
+let last = 0, slow = 1 / 60, frames = 0, clean = 0, patience = 1.2, raised = -99, fellAt = 0;
 function loop(now) {
   requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (raw <= 0) return; step(Math.min(raw, 0.05)); draw(); hud(now);
   // stay smooth: trade pixels for frames
-  frames++; slow = lerp(slow, raw, 0.05); if (frames > 50) { if (slow > 0.0225 && scale > 0.45) { scale *= 0.88; frames = 0; resize(); } else if (slow < 0.0125 && scale < 1) { scale = Math.min(1, scale * 1.06); frames = -120; resize(); } }
+  // A 60 Hz screen never shows a frame sooner than 16.7 ms, so keeping up counts as room to spare. A raise that fails makes the next one wait longer.
+  const now_s = now / 1000; frames++; slow = lerp(slow, Math.min(raw, 0.05), 0.07);
+  if (Math.abs(st.s - fellAt) > 0.9) patience = Math.min(patience, 1.2);
+  if (frames > 30 && slow > 0.0225 && scale > 0.45) { if (now_s - raised < 4) patience = Math.min(24, patience * 2.5); scale = Math.max(0.45, scale * (slow > 0.030 ? 0.78 : 0.88)); fellAt = st.s; frames = 0; clean = 0; slow = 1 / 60; resize(); }
+  else if (slow < 0.0178) { clean += raw; if (clean > patience && scale < 1) { scale = Math.min(1, scale * 1.13); raised = now_s; frames = 0; clean = 0; resize(); } }
+  else clean = 0;
 }
 
 // ------------------------------------------------------------------ hands

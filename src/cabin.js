@@ -106,7 +106,7 @@ void main(){
     if(vK==7.){ vec2 q=vPos.xz*190.; float gl=step(.985,hash12(floor(q)))*smoothstep(.006,.002,foot); col+=gl*ARCH_COL*sh*pow(max(dot(normalize(hash22(floor(q)).xyx-.5+n),normalize(ARCH_DIR-V)),0.),30.)*2.; }
   #endif
   float tau=airDepth(uCam.y+1.35,vPos.y+1.35,dist,abs(V.y),1.); vec3 haze=airGlow(normalize(vec3(V.x,max(V.y,0.),V.z)));
-  col=mix(haze,col,exp(-tau))+emis; gl_FragColor=vec4(max(col,0.),1.);
+  col=mix(haze,col,exp(-tau))+emis; { float m=max(col.r,max(col.g,col.b)); if(m>1.6) col*=(1.6+(m-1.6)/(1.+(m-1.6)*.6))/m; } /* a glint brighter than white only makes its edges crawl */ gl_FragColor=vec4(max(col,0.),1.);
 }`;
 
 export function buildCabin() {

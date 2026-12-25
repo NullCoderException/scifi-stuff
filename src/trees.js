@@ -33,15 +33,15 @@ export function spruce(seed, detail) {
     }
     const w = across + 1; for (let j = 0; j < n; j++) for (let i = 0; i < across; i++) { const a = first + j * w + i; I.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
   };
-  const step = [.62, .40, .27][detail], per = [5, 6, 7][detail]; let k = r() * 6;
+  const step = [.62, .33, .29][detail], per = [5, 8, 7][detail]; let k = r() * 6;
   for (let y = .95; y < H - .25; y += step * (1.05 - .55 * y / H)) {
     const f = (y - .95) / (H - 1.2), R = (Math.pow(1 - f, .86) * 2.15 + .16) * (.90 + r() * .2), m = Math.max(4, Math.round(per * (1 - f * .35)));
     for (let i = 0; i < m; i++) {
       k += 2.399963; const L = R * (.72 + r() * .42), a = k + (r() - .5) * .5, dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), o = new THREE.Vector3(0, y + (r() - .5) * step, 0), old = 1 - f, lift = -.10 - .28 * old + .75 * f * f + (r() - .5) * .16, sag = .10 + .34 * old, load = r() < .62;
-      const W = Math.min(L * .62, .95) * (detail ? 1 : 1.35), ao = .16 + .25 * f;
-      card(o, dir, L, W, sag, lift, .30, ao, load, [2, 3, 6][detail]);
+      const W = Math.min(L * .62, .95) * [1.35, 1.2, 1][detail], ao = .16 + .25 * f;
+      card(o, dir, L, W, sag, lift, .30, ao, load, [2, 3, 4][detail]);
       if (detail === 2 && L > .7) for (const s of [-1, 1]) { // hung lower, seen between the others
-        const b = a + s * (.42 + r() * .2), d2 = new THREE.Vector3(Math.cos(b), 0, Math.sin(b)), q = o.clone().addScaledVector(dir, L * .16); q.y += L * .16 * lift - .05 - r() * .06; card(q, d2, L * (.62 + r() * .16), W * .8, sag * 1.15, lift - .10, .34, ao * .9, !load, 4);
+        const b = a + s * (.42 + r() * .2), d2 = new THREE.Vector3(Math.cos(b), 0, Math.sin(b)), q = o.clone().addScaledVector(dir, L * .16); q.y += L * .16 * lift - .05 - r() * .06; card(q, d2, L * (.62 + r() * .16), W * .8, sag * 1.15, lift - .10, .34, ao * .9, !load, 3);
       }
     }
   }
@@ -63,10 +63,10 @@ void main(){
   vec3 toP=vPos-uCam; float dist=length(toP); vec3 V=toP/dist, n=normalize(vN), alb; float a=1., under=0., snow=0.;
   if(vUv.x<-.5){ float b=vnoise(vec2(vUv.x*60.,vUv.y*9.)); alb=vec3(.105,.075,.058)*(.5+b); snow=smoothstep(.55,.8,vnoise(vPos.xz*9.+vPos.y*3.)-n.x*.35)*.8; }
   else { vec3 t=texture2D(uSpray,vUv).rgb; vec2 px=fwidth(vUv)*1024.; float lod=max(0.,log2(max(max(px.x,px.y),1e-3)));
-    a=clamp((t.b*(1.+lod*.26)-.42)/max(fwidth(t.b),.12)+.5,0.,1.); if(a<.04) discard;
+    a=clamp((t.b*(1.+lod*.32)-mix(.42,.30,smoothstep(1.,3.5,lod)))/max(fwidth(t.b)*1.2,mix(.14,.34,smoothstep(1.,3.5,lod)))+.5,0.,1.); if(a<.04) discard;
     under=gl_FrontFacing?0.:1.; under=dot(n,V)>0.?1.:0.;
     float tone=t.r*t.r; float mid=1.-abs(fract(vUv.y*2.)-.5)*2.; float lie=vnoise(vPos.xz*2.3+vPos.y*1.1+vSeed*50.)*.9+mid*.55+max(vN.y,0.)*.35+smoothstep(1.,3.5,lod)*.10+t.r*.35;
-    snow=max(t.g,smoothstep(1.10,1.38,lie+.22*smoothstep(4.5,8.,vPos.y+1.35)))*(1.-under*.30); alb=mix(vec3(.040,.085,.060),vec3(.075,.105,.050),vSeed)*(.5+1.1*tone); alb=mix(alb,vec3(.80,.86,.95)*(.62+.38*t.r),smoothstep(.25,.75,snow)); n=normalize(n+vec3(vnoise(vUv*70.)-.5,.25,vnoise(vUv*70.+9.)-.5)*.5); if(under>.5) n=normalize(n*vec3(1.,-.35,1.)); }
+    snow=max(t.g,smoothstep(1.10,1.38,lie+.22*smoothstep(4.5,8.,vPos.y+1.35)))*(1.-under*.30); alb=mix(vec3(.040,.085,.060),vec3(.075,.105,.050),vSeed)*(.5+1.1*tone); alb=mix(alb,vec3(.80,.86,.95)*(.62+.38*t.r),mix(smoothstep(.25,.75,snow),clamp(snow,0.,1.)*.8+.1,smoothstep(1.,3.,lod))); n=normalize(n+vec3((vnoise(vUv*70.)-.5)*smoothstep(4.,2.,lod),.25,(vnoise(vUv*70.+9.)-.5)*smoothstep(4.,2.,lod))*.5); if(under>.5) n=normalize(n*vec3(1.,-.35,1.)); }
   gl_FragDepth=log2(max(1e-6,1.+vW))*uLogF;
   float sh=dist<250.?shadow(vPos,normalize(vN+vec3(0.,.6,0.))*2.):1.; float ao=mix(.14,1.,vAo)*(1.-under*.35);
   vec3 amb=nightLight(alb,n,vPos,0.); vec3 col=amb*ao+(nightLight(alb,n,vPos,sh)-amb)*mix(.45,1.,vAo)+alb*lampLight(vPos,n)*(.4+.6*ao);
@@ -82,7 +82,7 @@ export const depthMaterial = () => new THREE.ShaderMaterial({ side: THREE.Double
 /** spots: [{m: Matrix4, d: metres from the clearing}] */
 export function plant(spots, phone) {
   const g = new THREE.Group(), mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { ...share(...AIR_UNIFORMS), uSpray: map } }), depth = depthMaterial();
-  const cut = phone ? [14, 60] : [30, 110], SECTORS = 8, shapes = [2, 2, 1, 1, 0, 0].map((detail, i) => spruce(40 + i * 7, detail)), bins = new Map();
+  const cut = phone ? [12, 50] : [24, 90], SECTORS = 8, shapes = [2, 2, 1, 1, 0, 0].map((detail, i) => spruce(40 + i * 7, detail)), bins = new Map();
   spots.forEach((s, i) => {
     const kind = (s.d < cut[0] ? 0 : s.d < cut[1] ? 1 : 2) * 2 + i % 2, e = s.m.elements, side = Math.floor((Math.atan2(e[14], e[12]) / (2 * Math.PI) + 0.5) * SECTORS) % SECTORS, key = kind * SECTORS + side;
     if (!bins.has(key)) bins.set(key, []); bins.get(key).push(s.m);

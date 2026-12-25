@@ -119,7 +119,7 @@ export function buildSwarm(q) {
   const plates = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: true, uniforms: { ...share('uTime', 'uPix', 'uThought'), uFade: { value: 1 } },
     vertexShader: `precision highp float; attribute vec3 aU,aV; attribute vec4 aA; attribute float aT; varying vec2 vQ; varying float vI,vTint,vFace,vR,vWave; uniform float uTime,uPix,uThought;
       void main(){ float w=.030*pow(6./aA.x,1.5); float an=aA.y+uTime*w; float c=cos(an),s=sin(an); vec3 e=aU*c+aV*s, tg=normalize(-aU*s+aV*c); vec3 ax=normalize(cross(aU,aV)); vec3 p=e*aA.x+ax*aT; vec3 nn=normalize(p); vec3 bt=normalize(cross(nn,tg)); tg=cross(bt,nn);
-        vec4 mv=modelViewMatrix*vec4(p,1.); float d=length(mv.xyz); float sz=aA.z, mn=d*uPix*1.0; float k=max(sz,mn); vI=min(1.,(sz*sz)/(mn*mn)); vI=pow(vI,.55);
+        vec4 mv=modelViewMatrix*vec4(p,1.); float d=length(mv.xyz); float sz=aA.z, mn=d*uPix*1.7; float k=max(sz,mn); vI=min(1.,(sz*sz)/(mn*mn)); vI=pow(vI,.55);
         vQ=position.xy; vec3 q=p+(tg*position.x+bt*position.y)*k; vec3 ey=(inverse(viewMatrix)*vec4(0.,0.,0.,1.)).xyz; vFace=dot(normalize(ey-p),nn); vTint=aA.w; vR=aA.x;
         float dw=length(p)/15.-uThought; vWave=step(0.,uThought)*exp(-dw*dw*420.);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.); }`,
@@ -148,9 +148,9 @@ export function buildSwarm(q) {
       fragmentShader: `precision highp float; ${GLSL_NOISE} varying vec4 vA; varying vec3 vP; varying float vD; flat varying vec2 vB; uniform float uTime,uPix,uThought,uFade; uniform vec3 uEye;
         void main(){ float Rr=vA.z; vec3 nn=normalize(vP),V=normalize(vP-uEye); float gr=abs(dot(nn,V)); float foot=vD*uPix; float ang=vA.x+uTime*.0045*pow(6./Rr,1.5); float rows=floor(9.+vB.x*150.); float cols=floor(6.2832*Rr/(2.*vB.x*Rr/rows*2.3));
           vec2 q=vec2(ang/6.2832*cols,(vA.y*.5+.5)*rows); vec2 id=vec2(mod(floor(q.x),cols),floor(q.y)),f=fract(q); float h=hash12(id+vB.y*17.); float px=foot/(2.*vB.x*Rr/rows)/max(gr,.2);
-          float torn=vnoise(vec2(ang*7.+vB.y*5.,vA.y*1.7+vB.y))*.65+vnoise(vec2(ang*31.,vA.y*4.+vB.y*3.))*.35; float keep=smoothstep(.36,.60,torn)*mix(1.,.45,pow(abs(vA.y),3.)); float on=step(h,keep*.94); vec2 m=smoothstep(vec2(.0),vec2(.05,.09)+px*.6,min(f,1.-f)); float pan=mix(on*m.x*m.y,keep*.80,smoothstep(.35,1.1,px)); if(pan<.03) discard;
+          float torn=vnoise(vec2(ang*7.+vB.y*5.,vA.y*1.7+vB.y))*.65+vnoise(vec2(ang*31.,vA.y*4.+vB.y*3.))*.35; float keep=smoothstep(.36,.60,torn)*mix(1.,.45,pow(abs(vA.y),3.)); float on=step(h,keep*.94); vec2 m=smoothstep(vec2(.0),vec2(.05,.09)+px*.6,min(f,1.-f)); float far=smoothstep(.16,.55,px); float pan=mix(on*m.x*m.y,keep*.80,far); h=mix(h,.5,far); float fine=smoothstep(.7,.2,foot*26./max(gr,.2)); if(pan<.03) discard;
           float in_=step(0.,dot(nn,V)); vec3 lit=mix(vec3(2.1,1.30,.66),vec3(1.5,1.35,1.2),step(.86,h))*(21./(Rr*Rr)+.03)*(.30+1.0*h*h)*(.25+.75*gr)*(.55+.9*torn);
-          vec3 tint=mix(vec3(1.,.42,.13),vec3(.34,.62,1.),smoothstep(.50,.72,vA.w)); float seam=1.-m.x*m.y; float ct=pow(vnoise(vec2(ang*Rr*26.,vA.y*vB.x*Rr*26.+vB.y)),9.)*smoothstep(.35,.7,vnoise(vec2(ang*Rr*2.2,vA.y*2.+vB.y))); vec3 back=vec3(.016,.013,.013)*(.6+h)+tint*(.030+seam*.20*(1.-smoothstep(.2,.8,px))+ct*4.+.05*pow(1.-gr,2.));
+          vec3 tint=mix(vec3(1.,.42,.13),vec3(.34,.62,1.),smoothstep(.50,.72,vA.w)); float seam=1.-m.x*m.y; float ct=mix(.035,pow(vnoise(vec2(ang*Rr*26.,vA.y*vB.x*Rr*26.+vB.y)),9.),fine)*smoothstep(.35,.7,vnoise(vec2(ang*Rr*2.2,vA.y*2.+vB.y))); vec3 back=vec3(.016,.013,.013)*(.6+h)+tint*(.030+seam*.20*(1.-smoothstep(.2,.8,px))+ct*4.+.05*pow(1.-gr,2.));
           vec3 c=mix(back,lit,in_); float dw=length(vP)/15.-uThought; c+=vec3(2.4,1.7,1.)*step(0.,uThought)*exp(-dw*dw*420.); gl_FragColor=vec4(c,pan*uFade); }` }));
     cloth.frustumCulled = false; cloth.renderOrder = 1.5; L.scene.add(cloth); L.update = cam => cloth.material.uniforms.uEye.value.copy(cam.position); }
 

@@ -81,7 +81,7 @@ function fold() {
       f.sides.forEach(g => { g.visible = open; }); if (!open) continue;
       const cb = Math.cos(f.b), sb = Math.sin(f.b), psi = Math.atan2(-Math.sign(sb) * cb * Math.cos(half), Math.abs(sb));
       dir((aL + aR) / 2, up).multiplyScalar(Math.cos(psi)).addScaledVector(AXIS, Math.sin(psi));
-      f.sides.forEach((g, k) => { dir(k ? aR : aL, out).multiplyScalar(cb).addScaledVector(AXIS, sb); if (!k) out.negate(); Z.crossVectors(out, up); g.matrix.makeBasis(out, up, Z).setPosition(0, .0012, f.g); });
+      f.sides.forEach((g, k) => { dir(k ? aR : aL, out).multiplyScalar(cb).addScaledVector(AXIS, sb); if (!k) out.negate(); Z.crossVectors(out, up).multiplyScalar(ease(clamp(half / .7))); /* the card squashes flat as the pages shut, so it can't poke through them */ g.matrix.makeBasis(out, up, Z).setPosition(0, .0012, f.g); });
     }
   });
 }

@@ -139,12 +139,15 @@ def poly(s):
         p = p.simplify(.0006); ring = lambda c: [round(float(v) * 1e4) for q in list(c.coords)[:-1] for v in q]
         out.append([ring(p.exterior)] + [ring(h) for h in p.interiors])
     return out
-half = {-1: box(-2, -1, -.0006, 3), 1: box(.0006, -1, 2, 3)}; data = []
+half = {-1: box(-2, -1, 0, 3), 1: box(0, -1, 2, 3)}; crease = box(-.012, -1, .012, 3); data = []
 for sp in SPREADS:
     folds = []
     for fo in sp['folds']:
         sh = []
-        for i, s in enumerate(fo['sheets']): sh.append(dict(c=s['c'], e=s['e'], z=i, L=poly(s['s'].intersection(half[-1])), R=poly(s['s'].intersection(half[1]))))
+        for i, s in enumerate(fo['sheets']):
+            over = [q['s'] for q in fo['sheets'][i + 1:] if not q['e']]
+            if s['e'] and over and s['s'].area > .05: s['s'] = s['s'].intersection(s['s'].difference(U(over)).buffer(.010)).difference(crease)    # card only behind the holes, and no light through the fold
+            sh.append(dict(c=s['c'], e=s['e'], z=i, L=poly(s['s'].intersection(half[-1])), R=poly(s['s'].intersection(half[1]))))
         folds.append(dict(g=fo['g'], b=fo['b'], sheets=sh, **({'lamp': fo['lamp']} if 'lamp' in fo else {})))
     data.append(dict(left=sp['left'], right=sp['right'], folds=folds))
 json.dump(data, open(sys.argv[1], 'w'), separators=(',', ':')); print(len(data), 'spreads', sum(len(f['sheets']) for s in data for f in s['folds']), 'sheets')
