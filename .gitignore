@@ -5,3 +5,5 @@ node_modules/
 chapters/*/blender/work/
 chapters/*/blender/.venv/
 __pycache__/
+chapters/*/voice/models
+chapters/*/voice/work

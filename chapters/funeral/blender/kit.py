@@ -42,6 +42,22 @@ class Room:
             def __enter__(s): s.o = (room.atlas, room.density); room.atlas, room.density = atlas, density
             def __exit__(s, *a): room.atlas, room.density = s.o
         return C()
+    def part(self, name, pivot=(0, 0, 0)):
+        """things that move on the web: kept as their own mesh, left out of the bake, lit by the probes"""
+        p = self.stack[-1] @ Vector(pivot); self.meta.setdefault('parts', {})['P' + name] = dict(pivot=list(p)); return self.to('P' + name)
+    def conduit(self, path, r=.022, clip=1.6):
+        """this spring's copper, bright, clipped along old walls: it always leads to the switch. path: [(x, y, z)]; corners are rounded"""
+        P = [Vector(p) for p in path]; out = [P[0]]
+        for i in range(1, len(P) - 1):
+            a, b = (P[i - 1] - P[i]), (P[i + 1] - P[i]); q = min(.12, a.length * .45, b.length * .45); a.normalize(); b.normalize(); out += [P[i] + a * q * (1 - t) ** 2 + b * q * t ** 2 for t in (0, .25, .5, .75, 1)]
+        out.append(P[-1])
+        with self.to('V'):
+            fine = [out[0]]
+            for a, b in zip(out, out[1:]): n = max(1, int((b - a).length / 1.5)); fine += [a.lerp(b, (j + 1) / n) for j in range(n)]
+            self.tube(fine, r, 'copper', n=10)
+            for a, b in zip(P, P[1:]):
+                L = (b - a).length; d = (b - a).normalized()
+                for j in range(int(L / clip)): c = a + d * (clip * (j + .5)); self.tube([c - d * .02, c + d * .02], r * 1.45, 'copper', '#ffe9dd', n=10)
     # ---- raw mesh
     def mesh(self, v, f, mat, tint=(1, 1, 1), uv=None, smooth=False, bevel=0, seg=2, grain=None, flip=False, angle=None, light=None, solid=False):
         """uv: per-corner metres, else projected. grain='long' runs the texture's v along the longest side. light=(group) makes it glow with colour tint."""
@@ -215,7 +231,7 @@ class Room:
     # ---- lightmap uvs
     def unwrap(self, res):
         for k, o in self.obs.items():
-            if k in 'EV': continue
+            if k in 'EV' or k[0] == 'P': continue
             t = time.time(); me = o.data; bpy.context.view_layer.objects.active = o; [x.select_set(x is o) for x in self.scene.objects]; me.uv_layers.new(name='uv1'); me.uv_layers['uv1'].active = True
             bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=radians(60), island_margin=0, scale_to_bounds=False, correct_aspect=False); bpy.ops.object.mode_set(mode='OBJECT')
             n = len(me.loops); uv = np.empty(n * 2, np.float32); me.uv_layers['uv1'].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); isl = self._islands(me, uv)
@@ -238,11 +254,12 @@ class Room:
     # ---- bake
     def bake(self, res, spp=256, layers=None):
         s = self.scene; self.unwrap(res); s.cycles.samples = spp; s.cycles.use_denoising = False; s.cycles.max_bounces = 10; s.cycles.diffuse_bounces = 8; s.cycles.sample_clamp_indirect = 6; s.cycles.use_adaptive_sampling = False; s.cycles.caustics_reflective = s.cycles.caustics_refractive = False
+        for q, o in self.obs.items(): o.hide_render = q[0] == 'P'
         self.res = res; b = s.render.bake; b.use_pass_direct = b.use_pass_indirect = True; b.use_pass_color = False; b.margin = 0; b.use_clear = True
         for L in layers or self.layers:
             self.show([L])
             for k, o in self.obs.items():
-                if k == 'E': continue
+                if k == 'E' or k[0] == 'P': continue
                 t = time.time(); [x.select_set(x is o) for x in s.objects]; bpy.context.view_layer.objects.active = o
                 if k == 'V':
                     c = o.data.color_attributes.get('L' + L) or o.data.color_attributes.new('L' + L, 'FLOAT_COLOR', 'CORNER'); o.data.color_attributes.active_color = c; b.target = 'VERTEX_COLORS'; bpy.ops.object.bake(type='DIFFUSE', target='VERTEX_COLORS')
@@ -284,4 +301,5 @@ class Room:
     def build_look_panos(self):
         for m in self.mats.values():
             b = m.node_tree.nodes.get('P')
+        for q, o in self.obs.items(): o.hide_render = q[0] == 'P'
         self.panoramas()

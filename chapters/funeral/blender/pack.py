@@ -64,7 +64,7 @@ def geometry(Z, room, out, cell):
 def main(name):
     src, out = f'{HERE}/work/{name}', f'{HERE}/../assets/{name}'; os.makedirs(out, exist_ok=True); [os.remove(f) for f in glob.glob(out + '/*')]; room = json.load(open(f'{src}/room.json')); Z = np.load(f'{src}/geo.npz'); dn = Oidn()
     room.update(geometry(Z, room, out, room['meta'].get('cell', 14))); room['maps'], room['panos'], room['stops'] = {}, [], STOPS
-    for k in sorted({k.split('_')[0] for k in Z.files} - {'E', 'V'}):
+    for k in sorted(k for k in {k.split('_')[0] for k in Z.files} if k not in 'EV' and k[0] != 'P'):
         for L in room['layers']:
             a = np.load(f'{src}/lm_{k}_{L}.npy').astype(np.float32); m = a[..., 3] > .5; c = np.nan_to_num(a[..., :3]).clip(0, 1e4); c = spread(c, m); c = spread(dn(c), m); room['maps'][f'{k}_{L}'] = encode(c, f'{out}/{k}_{L}.webp', 90); print('  map', k, L, room['maps'][f'{k}_{L}'], f"{os.path.getsize(f'{out}/{k}_{L}.webp') / 1e6:.1f} MB", flush=True)
     for i, p in enumerate(room['probes']):

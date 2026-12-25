@@ -88,7 +88,7 @@ def brass():
     a = mix(rgb('#dcb469'), rgb('#8a6538'), t); return a, .00002 * s - .00005 * t, .24 + .07 * s.clip(-1, 1) + .30 * t
 @mat(1.2)
 def paintmetal():
-    m, f = noise('pm1', 2.2, 1, 60), noise('pm2', 1.1, 20, 500); c = ss(1.75, 1.95, noise('pm3', 1.9, 3, 200) + .3 * f)
+    m, f = noise('pm1', 2.2, 1, 60), noise('pm2', 1.1, 20, 500); c = ss(2.55, 2.8, noise('pm3', 1.9, 3, 200) + .3 * f)
     a = mix(rgb('#c9c9c6') * (1 + .03 * m)[..., None], rgb('#5a3d2c') * (1 + .15 * f)[..., None], c)
     return a, .00012 * f - .0006 * c, .42 + .06 * m.clip(-1, 1) + .4 * c
 
@@ -156,6 +156,14 @@ def glaze():
 @mat(1.0)
 def soot():
     m, f = noise('so1', 2.0, 2, 120), noise('so2', 1.1, 20, 500); return mix(rgb('#2b2926'), rgb('#474039'), ss(-1, 2, m)) * (1 + .06 * f)[..., None], .0003 * f + .0004 * m, .58 + .10 * m.clip(-1, 1)
+
+@mat(1.2, 1.0)
+def copper():
+    m, s = noise('cu1', 2.3, 1, 60), noise('cu2', 1.0, 8, 512, 5, .15); t = .35 * ss(0, 2.4, m); a = mix(rgb('#f2a27c'), rgb('#b5653f'), t); return a, .00002 * s, .20 + .05 * s.clip(-1, 1) + .12 * t
+
+@mat(.25)
+def leaf():
+    m, f = noise('lf1', 2.0, 2, 120), noise('lf2', 1.3, 20, 500); sp = ss(1.5, 2.0, noise('lf3', 1.7, 8, 200)); a = np.ones((N, N, 3)) * rgb('#e6dfd2') * (1 + .07 * m + .03 * f)[..., None]; a = mix(a, a * rgb('#7a5a44'), sp * .8); return a, .0002 * m + .0001 * f, .48 + .06 * f.clip(-1, 1)
 
 def save(i, name):
     f, size, metal, bump = MATS[name]; a, h, r = f(); px = size / N
