@@ -34,7 +34,8 @@ Things that share a layer switch together, so choose layers by story and not by 
 
 ## Things that cost us time
 
-- **Bright lines where a floor meets a wall.** Light gets in at the edge of the floor's lightmap. Run the floor on underneath the wall, and add a skirting.
+- **Bright lines where a floor meets a wall.** The baker samples slightly past the edge of a surface. If the wall is hollow and a lamp stands in its thickness, that sample sees a lit room inside the wall. Put a solid block in the foot of the wall. A border strip or a skirting doesn't help. A test bake at 1024 shows it in two minutes: any leak looks worse there.
+- **Dark bars breaking into dashes in front of bright windows.** Multisampling averages light before tone mapping, so one bright sample drowns the bar. Squeeze each sample first and undo it after (`enc` and `dec` in `src/gl.js`). A new material that draws in the main view must call `enc`.
 - **White sparks on small far things.** Vertex light read outside its triangle under multisampling. Declare those varyings `centroid`.
 - **Thousands of draw calls.** `meta.cell` is the size of a culling block in metres. At 0.8 the stacks made 28,000 draws; at 14 they make about 100.
 - **Lamps shading their own light.** Glowing meshes must not cast shadows in the bake.
@@ -44,6 +45,12 @@ Things that share a layer switch together, so choose layers by story and not by 
 - **`.bin` files.** The artifact host serves them as downloads and public visitors don't get them. Pack binary data as PNG pixels and decode in a worker.
 - **Uploads.** At most 256 files and 64 MiB in one publish, 32 MiB a file. Publish in several patches.
 
+## Checking it
+
+- `tools/play.mjs` runs the clock by hand (`run(n, dt)`), so a fourteen-minute walk takes about four. Don't `await` the page's own functions there: they wait for the clock you are not moving.
+- `node tools/live.mjs` opens the page as a visitor would and prints frames per second and every voice line that really plays.
+- To find shimmer, step the camera by 0.4 mm and look for pixels that change by more than their neighbours differ.
+
 ## The voice
 
 `voice/speak.py` reads every line of `src/story.json` with Chatterbox, using a Kokoro British voice as its reference. It records up to five takes of each phrase, has Whisper read them back, and keeps the most faithful. It skips lines whose text has not changed, so edit the story and run it again. `voice/finish.py` levels them, writes the MP3s, and writes the subtitle times.
@@ -52,4 +59,4 @@ Don't bake and record at the same time. They share the GPU and speech becomes ma
 
 ## Costs
 
-A 4096 map at 256 samples takes 30 to 70 seconds. A whole room takes 3 to 12 minutes. A room weighs 2 to 35 MB, and phones load half-size light.
+A 4096 map at 256 samples takes 30 to 70 seconds. A whole room takes 3 to 12 minutes. The voice takes about a minute a line with the GPU to itself. A room weighs 2 to 35 MB, and phones load half-size light.
