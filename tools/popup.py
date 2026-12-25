@@ -78,24 +78,40 @@ b, c = fleet([-.66, -.34, .40, .74], .080, 1.05); fold(.14, .13, sheet(c, '#1f18
 b = at(boat(1.5), 0.0, .055); one = at(person(.20), -.055, .10); lamp = U([box(.052, .165, .078, .205), LineString([(-.04, .19), (.065, .232), (.065, .205)]).buffer(.004)])
 fold(.36, .12, sheet(one, '#1a1428'), sheet(lamp, '#ffe2a0', 1), sheet(b, '#c96f45'), sheet(sea(3, .058, .020, 13), '#5b2d45'), glow=[.065, .19, .05])
 
-# ------------------------------------------------------------ three: letters between two ships
+# ------------------------------------------------------------ three: the platform at Farrow, some time before four o'clock
 spread(left='#e9d9b0', right='#e9d9b0')
-swirl = U([ell(0, .42, .92, .43)]); dust = [disc(R.uniform(-.85, .85), R.uniform(.1, .8), R.uniform(.004, .011)) for _ in range(90)]
-fold(-.56, -.15, sheet(U([swirl, box(-.90, 0, .90, .42)]), '#12564f'), sheet(U([d for d in dust if swirl.buffer(-.02).contains(d)]), '#e8d79a'))
-rings = [ell(0, .40, .78 - .13 * i, .36 - .06 * i).difference(ell(0, .40, .765 - .13 * i, .346 - .06 * i)) for i in range(5)]
-fold(-.42, -.16, sheet(U(rings + [box(-.012, 0, .012, .40), LineString([(-.77, .4), (.77, .4)]).buffer(.006)]), '#d9a441'))
+dome = U([ell(0, .42, .92, .46), box(-.90, 0, .90, .42)]); dots = [disc(R.uniform(-.85, .85), R.uniform(.45, .85), R.uniform(.003, .008)) for _ in range(80)]; glow = (.30, .52)
+fold(-.56, -.15, sheet(dome, '#12564f'), sheet(U([disc(*glow, .20)]), '#2f7a62'), sheet(disc(*glow, .125), '#d9a441'), sheet(U([d for d in dots if dome.buffer(-.02).contains(d) and d.distance(Point(*glow)) > .21]), '#e8d79a', .5))
 def ship3(): return U([ell(0, 0, .165, .042), P((-.12, .02), (-.215, .085), (-.19, 0), (-.215, -.085), (-.12, -.02)), P((.02, .03), (-.06, .115), (-.085, .03)), P((.02, -.03), (-.06, -.115), (-.085, -.03))])
 def ports(): return U([disc(x, .004, .0105) for x in np.linspace(-.10, .11, 6)])
-s1, p1 = ship3(), ports(); L = at(flip(s1), -.70, .60, 1.15, -8); Lp = at(flip(p1), -.70, .60, 1.15, -8); Rr = at(s1, .70, .60, 1.15, 8); Rp = at(p1, .70, .60, 1.15, 8); st = U([box(-.715, 0, -.695, .60), box(.695, 0, .715, .60)])
-fold(-.24, -.13, sheet(st, '#a9792c'), sheet(U([L, Rr]).buffer(-.01), '#fff0b8', 1), sheet(U([L, Rr]).difference(U([Lp, Rp])), '#c8432f', r=0))
+two = [(-.52, .70, .95), (.52, .76, .95)]; S = U([at(ship3(), x, y, k, 4) for x, y, k in two]); Q = U([at(ports(), x, y, k, 4) for x, y, k in two]); wires = U([box(x - .005, 0, x + .005, y) for x, y, _ in two]); trail = U([LineString([(x - .20, y - .012 + d), (x - .34, y - .024 + d)]).buffer(.0035) for x, y, _ in two for d in (-.02, 0, .02)])
+fold(-.42, -.15, sheet(U([wires, trail]), '#a9792c'), sheet(S.buffer(-.01), '#fff0b8', 1), sheet(S.difference(Q), '#c8432f', r=0))
+# the town, as it happens to be this century
+rt = np.random.RandomState(21); town, lights = [], []
+for x in np.r_[np.linspace(-.88, -.10, 13), np.linspace(.10, .88, 13)]:
+    h = .15 + .24 * rt.rand() ** 1.5 * (1.15 - .4 * abs(x)); w = rt.uniform(.026, .040); k = rt.randint(4); town.append(box(x - w, 0, x + w, h))
+    town.append([P((x - w, h), (x, h + .06), (x + w, h)), disc(x, h, w), U([box(x - .004, h, x + .004, h + .07), disc(x, h + .07, .009)]), box(x - w * .6, h, x + w * .6, h + .03)][k])
+    lights += [box(x + q - .005, y, x + q + .005, y + .012) for q in (-.014, .012) for y in np.arange(.12, h - .02, .032) if rt.rand() < .55]
+town = U(town + [box(-.92, 0, .92, .115)]); lights = U(lights)
+fold(-.24, -.13, sheet(town.buffer(-.01), '#ffd98a', .9, r=0), sheet(town.difference(lights), '#2c6a70', r=0), sheet(sea(6, .062, .017, 19), '#1f4f5e'))
+# the platform: a roof on two posts, a clock, a bench with nobody on it
+roof3 = U([box(-.62, .395, .62, .425)] + [P((x - .031, .398), (x + .031, .398), (x, .362)) for x in np.linspace(-.589, .589, 20)] + [P((-.62, .425), (0, .50), (.62, .425))]); posts3 = U([box(x - .012, 0, x + .012, .40) for x in (-.56, .56)] + [LineString([(x, .30), (x + s * .075, .395)]).buffer(.006) for x in (-.56, .56) for s in (-1, 1)])
+cx, cy = .13, .285; clock = disc(cx, cy, .058); hands = U([LineString([(cx, cy), (cx + .036 * math.sin(math.radians(a)) * k, cy + .036 * math.cos(math.radians(a)) * k)]).buffer(.0042) for a, k in ((120, .72), (0, 1.15))]); hang = box(cx - .004, .33, cx + .004, .40)
+bench = U([box(-.40, .085, -.13, .100), box(-.40, .135, -.13, .150), box(-.40, .165, -.13, .180)] + [box(x - .006, 0, x + .006, .185) for x in (-.38, -.15)]); sign = U([box(.225, .145, .435, .295)] + [box(x - .005, 0, x + .005, .15) for x in (.25, .41)]); times = U([box(.245, y, .245 + w, y + .009) for y, w in ((.262, .10), (.236, .165), (.204, .165))] + [box(.245, .176, .30, .182)])
+fold(-.02, .11, sheet(U([posts3, hang]), '#2d3f3a'), sheet(U([roof3, disc(cx, cy, .070)]), '#c8432f'), sheet(clock, '#fff4d6', .6), sheet(hands, '#2d2a26', r=0), sheet(bench, '#8a5a3c'), sheet(sign, '#2d3f3a'), sheet(times, '#f6ecd2', r=0), glow=[cx, cy, .06])
 def env(k): w, h = .072 * k, .048 * k; return box(-w, -h, w, h)
-def flap(k): w, h = .072 * k, .048 * k; return U([LineString([(-w, h), (0, -.1 * h), (w, h)]).buffer(.0035 * k)])
-def seal(k): return disc(0, -.008 * k, .0125 * k)
-def flock(pts): return U([at(env(k), x, y, 1, a) for x, y, k, a in pts]), U([at(flap(k), x, y, 1, a) for x, y, k, a in pts]), U([at(seal(k), x, y, 1, a) for x, y, k, a in pts])
-def string(pts): pts = sorted(pts); return U([LineString([(x, y) for x, y, *_ in pts]).buffer(.0028)])
-for g, bb, n, y0, up, k, col, ph in ((-.08, .13, 8, .30, .24, .80, '#f6ecd2', 0), (.12, .13, 7, .20, .15, .95, '#ffffff', .5), (.32, .12, 5, .115, .055, 1.15, '#fff7e2', 0)):
-    pts = [(x, y0 + up * (1 - (x / .85) ** 2) + .018 * math.sin(i * 2.4), k, 11 * math.sin(i * 1.9 + ph) ) for i, x in enumerate(np.linspace(-.82, .82, n) if n % 2 == 0 else [q for q in np.linspace(-.80, .80, n + 1)])]
-    e, fl, se = flock(pts); posts = U([box(x - .0045, 0, x + .0045, y) for x, y, *_ in pts]); fold(g, bb, sheet(U([posts, string(pts)]), '#a9792c'), sheet(e, col), sheet(fl, '#b9a57c', r=0), sheet(se, '#c8432f'))
+def flap(k): w, h = .072 * k, .048 * k; return LineString([(-w, h), (0, -.1 * h), (w, h)]).buffer(.0035 * k)
+def letters(pts, g, b, *under):
+    pts = [q for q in pts if abs(q[0]) > .07 * q[2]]; sh = []
+    for i in range(3): # three sheets deep, so that a heap looks like one
+        p = pts[i::3]; sh += [sheet(U([at(env(k), x, y, 1, a) for x, y, k, a in p]), ('#f6ecd2', '#fffaf0', '#ecdfbf')[i]), sheet(U([at(flap(k), x, y, 1, a) for x, y, k, a in p]), '#b9a57c', r=0), sheet(U([at(disc(0, -.008 * k, .0125 * k), x, y, 1, a) for x, y, k, a in p]), '#c8432f')]
+    fold(g, b, *under, *sh)
+rl = np.random.RandomState(8)
+air = [(x, y, .62, rl.uniform(-28, 28)) for x, y in ((-.78, .47), (-.70, .30), (-.86, .20), (.72, .50), (.84, .36), (.70, .24), (.88, .17))]; letters(air, .12, .13, sheet(U([box(x - .0035, 0, x + .0035, y) for x, y, *_ in air] + [box(-.92, 0, -.62, .02), box(.62, 0, .92, .02)]), '#a9792c'))
+h = .125; coat = P((-.052, 0), (-.046, .115), (-.026, .150), (.026, .150), (.046, .115), (.052, 0)); keeper = at(coat, .36, .03, 1.05); face = disc(.36, .218, .029); cap = U([box(.328, .228, .392, .246), P((.334, .246), (.386, .246), (.394, .270), (.326, .270)), box(.312, .226, .345, .234)]); arm = LineString([(.335, .165), (.285, .135)]).buffer(.012); broom = U([LineString([(.312, .245), (.245, .055)]).buffer(.0045)]); brush = P((.262, .066), (.236, .075), (.196, .030), (.262, .028))
+fold(.22, .12, sheet(broom, '#8a5a3c'), sheet(brush, '#d9a441'), sheet(keeper, '#23406a'), sheet(arm, '#1b3357'), sheet(face, '#b9c4c4'), sheet(cap, '#c8432f'), sheet(box(.18, 0, .52, .034), '#cbb78a'))
+heap = [(x, .035 + rl.uniform(0, 1) * max(.012, .125 * math.exp(-((x + .42) / .27) ** 2) + .035 * math.exp(-((x - .74) / .12) ** 2)), .82, rl.uniform(-34, 34)) for x in np.r_[np.linspace(-.80, -.10, 34), rl.uniform(-.62, -.24, 16), np.linspace(.58, .86, 9)]]; rl.shuffle(heap)
+letters(sorted(map(tuple, heap), key=lambda q: -q[1]), .38, .11, sheet(box(-.92, 0, .92, .032), '#8f7a4f'))
 
 # ------------------------------------------------------------ four: the museum
 spread(left='#c9d8c2', right='#c9d8c2')
