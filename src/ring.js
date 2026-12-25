@@ -1,6 +1,7 @@
 // The ring. One mesh covers everything from the snow outside the door to the far side
 // of the world: grid spacing grows with distance from the lamp, so detail is always
 // where the zoom is.
+import { grab } from './load.js';
 import * as THREE from 'three';
 import { noise2, fbm2, ridged2, rng } from './noise.js';
 import { G, share, RING_R, RING_W, smooth, lerp } from './world.js';
@@ -22,7 +23,7 @@ function decode(b, lo, hi) { // 16-bit heights as two byte planes side by side
   return h;
 }
 async function bitmap(url) {
-  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  const r = await grab(url);
   return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 }
 export async function loadTerrain(renderer) {

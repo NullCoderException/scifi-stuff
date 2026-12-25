@@ -1,3 +1,4 @@
+import { load } from './load.js';
 import * as THREE from 'three';
 import { G, C, RING_CENTER, RING_R, smooth, lerp, windowed, LY } from './world.js';
 import { loadTerrain, buildRing, buildSky, buildNeighbours } from './ring.js';
@@ -34,9 +35,10 @@ async function build() {
   renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: STILL });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping; renderer.autoClear = false; renderer.sortObjects = true;
   post = new Post(renderer, phone ? 2 : 4);
-  say('Building the valley', 0.03); await pause();
-  await Promise.all([loadTerrain(renderer), loadCabin(renderer), loadTrees(renderer), loadShip(), loadNebula()]);
-  const it = buildRing(phone ? 0.62 : Math.min(1, quality)); let r; while (!(r = it.next()).done) { say('Building the valley', 0.03 + r.value * 0.5); await pause(); }
+  const tick = setInterval(() => say('Fetching the valley, the house and the ship', load.part * 0.4), 120);
+  try { await Promise.all([loadTerrain(renderer), loadCabin(renderer), loadTrees(renderer), loadShip(), loadNebula()]); } finally { clearInterval(tick); }
+  say('Building the valley', 0.4); await pause();
+  const it = buildRing(phone ? 0.62 : Math.min(1, quality)); let r; while (!(r = it.next()).done) { say('Building the valley', 0.4 + r.value * 0.15); await pause(); }
   near = new THREE.Scene(); ringGroup = r.value.mesh; ringGroup.renderOrder = -1; near.add(ringGroup);
   say('Building the house', 0.56); await pause();
   house = buildHouse(quality); near.add(house.group); bakeShadow(renderer, house.casters);

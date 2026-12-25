@@ -48,13 +48,13 @@ def bowl():
             wob = lambda q: .012 * np.sin(xs * 1.7 + q * 2 + s) + .010 * np.sin(xs * 4.1 + q)
             a = w * (.985 - .068 * k) if k == 0 else w * (.985 - .068 * k + wob(k)); b = w * (.985 - .068 * (k + 1) + wob(k + 1)); i = a - .012 * (w > .1)
             strip(np.stack([xs, y0, s * a], -1), np.stack([xs, y1, s * i], -1), 0xb9a688, FACE, s > 0)
-            n = 4; T = np.array([np.stack([xs, y1 + (.02 * np.sin(xs * 9 + q) if 0 < q < n - 1 else 0), s * (i + (b - i) * q / (n - 1))], -1) for q in range(n)]); grid(g, T, 0x4a6a34, PARK, flip=s < 0); edge.append((s, k, y1, i, b))
+            n = 4; T = np.array([np.stack([xs, y1 + (.02 * np.sin(xs * 9 + q) if 0 < q < n - 1 else 0), s * (i + (b - i) * q / (n - 1))], -1) for q in range(n)]); grid(g, T, 0x4a6a34, PARK, flip=s > 0); edge.append((s, k, y1, i, b))
     zz = np.linspace(-1, 1, 72); wi = w * (.985 - .068 * STEPS); X = np.repeat(xs[None], 72, 0); Z = zz[:, None] * wi[None]; bank = np.abs(zz)[:, None]
     mean = .55 * np.sin(X * .42 + .6) + .25 * np.sin(X * 1.1); lake = np.exp(-(((X - 2.2) / 3.0) ** 2)) * .85 + np.exp(-(((X + 3.6) / 1.4) ** 2)) * .35 + .10; dz = np.abs(Z - mean * np.minimum(1.3, wi / 2.2)); water = smooth(1.0, .82, dz / np.maximum(lake, .01))
     hills = .26 * np.clip(fbm(X * .55 + 3, Z * .55, 5) + .25, 0, 1) * smooth(.0, .5, dz - lake) + .05 * fbm(X * 2.2, Z * 2.2, 4)
     q = np.hypot((X - 8.9) / 2.3, Z / 1.35); peak = np.clip(1 - q, 0, 1) ** 1.25 * 2.1 * (.72 + .55 * np.clip(1 - np.abs(fbm(X * 1.1 + 7, Z * 1.1 + 2, 6)) * 2.6, 0, 1)); 
-    Y = floor[None] + (hills + peak * (1 - water)) * smooth(1, .86, bank) - .05 * water; land = np.stack([X, Y, Z], -1); snow = smooth(.75, 1.15, Y - floor[None] + .2 * fbm(X * 3, Z * 3, 3))[..., None]; c = hexc(0x4a6a34) * (1 - snow) + np.array([.80, .84, .9]) * snow; grid(g, land, c, PARK, flip=True)
-    strip_y = floor - .022; strip(np.stack([xs, strip_y, -wi * .97], -1), np.stack([xs, strip_y, wi * .97], -1), 0x16324a, WATER, True)
+    Y = floor[None] + (hills + peak * (1 - water)) * smooth(1, .86, bank) - .05 * water; land = np.stack([X, Y, Z], -1); snow = smooth(.75, 1.15, Y - floor[None] + .2 * fbm(X * 3, Z * 3, 3))[..., None]; c = hexc(0x4a6a34) * (1 - snow) + np.array([.80, .84, .9]) * snow; grid(g, land, c, PARK, flip=False)
+    strip_y = floor - .022; strip(np.stack([xs, strip_y, -wi * .97], -1), np.stack([xs, strip_y, wi * .97], -1), 0x16324a, WATER, False)
 
 def houses():
     # small towns along every terrace

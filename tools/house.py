@@ -482,7 +482,7 @@ def export(res):
         # split vertices where the unwrap did, then pack
         f = g.F.ravel(); q = np.round(g.uv * 65535).astype(np.int64); key = f.astype(np.int64) << 32 | q[:, 0] << 16 | q[:, 1]; _, first, inv = np.unique(key, return_index=True, return_inverse=True); v = f[first]; n = len(v)
         lo, hi = g.V.min(0), g.V.max(0); pos = np.zeros((n, 4), np.uint16); pos[:, :3] = np.round((g.V[v] - lo) / (hi - lo) * 65535); pos[:, 3] = g.K[v]
-        nor = np.zeros((n, 4), np.int8); nor[:, :3] = np.round(g.N[v] * 127); col = np.zeros((n, 4), np.uint8); col[:, :3] = np.round(np.clip(g.C[v], 0, 1) ** .5 * 255); gr = np.zeros((n, 4), np.uint16); gr[:, :3] = np.round((np.clip(g.G[v], -15.9, 65.9) + 16) * 800)
+        nor = np.zeros((n, 4), np.int8); nor[:, :3] = np.round(g.N[v] * 127); col = np.zeros((n, 4), np.uint8); col[:, :3] = np.round(np.clip(g.C[v], 0, 1) ** .5 * 255); gr = np.zeros((n, 4), np.uint16); gr[:, :3] = np.round((np.clip(g.G[g.L.ravel()[first]], -15.9, 65.9) + 16) * 800)
         e = {'lo': lo.tolist(), 'hi': hi.tolist(), 'verts': n, 'tris': len(g.F)}
         for name, a in (('pos', pos), ('nor', nor), ('col', col), ('uv', q[first].astype(np.uint16)), ('grain', gr), ('idx', inv.astype(np.uint32))):
             b = a.tobytes(); e[name] = off; off += len(b); blob.append(b)

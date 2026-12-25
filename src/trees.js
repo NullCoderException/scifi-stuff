@@ -1,4 +1,5 @@
 // Spruces under snow. Each branch is a bent card wearing the photographed spray from tools/spray.py.
+import { grab } from './load.js';
 import * as THREE from 'three';
 import { rng } from './noise.js';
 import { share } from './world.js';
@@ -6,7 +7,7 @@ import { AIR, AIR_UNIFORMS } from './air.js';
 
 const map = { value: null };
 export async function loadTrees(renderer) {
-  const r = await fetch('assets/spray.webp'); if (!r.ok) throw new Error(`spray: ${r.status}`);
+  const r = await grab('assets/spray.webp');
   const t = new THREE.Texture(await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none' })); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; map.value = t;
 }
 

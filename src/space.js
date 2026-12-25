@@ -69,8 +69,8 @@ export function buildShip(q) {
         if(vK==0.){ vec2 pq=vec2(vP.x*1.7,(abs(n.y)>.75?vP.z:vP.y)*4.); float r=floor(pq.y); vec2 id=vec2(floor(pq.x+hash11(r)*7.),r); vec2 f=fract(vec2(pq.x+hash11(r)*7.,pq.y)); float e=min(min(f.x,1.-f.x)/1.7,min(f.y,1.-f.y)/4.); alb*=.72+.5*hash12(id)*mix(.6,1.,vnoise(vP.xy*9.+vP.z*7.)); alb*=mix(.55,1.,smoothstep(foot*.3,foot*.8+.008,e)); gloss=.35;
           if(abs(n.y)<.80){ float w=rooms(side,vec2(24.,34.),.13,foot,t)*step(.44,vnoise(vec2(vP.x*.7,floor(vP.y*7.)))); em+=mix(vec3(1.,.60,.26),vec3(.62,.84,1.),step(.86,t))*w*1.5; }
           else em+=vec3(1.,.72,.42)*pow(vnoise(vP.xz*vec2(6.,15.)),7.)*.7; }
-        else if(vK==1.){ float f1=fbm(vP.xz*2.6+vP.y*2.),f2=vnoise(vP.xz*31.); vec3 wood=vec3(.028,.075,.030), mead=vec3(.16,.22,.07), crop=mix(vec3(.30,.25,.10),vec3(.12,.20,.06),step(.5,hash12(floor(vP.xz*mat2(.9,.43,-.43,.9)*vec2(5.,9.))))); float hi=smoothstep(.7,1.1,vC.b); vec3 g=mix(mead,wood,smoothstep(.42,.56,f1)); g=mix(g,crop,smoothstep(.55,.62,vnoise(vP.xz*.9+5.))*smoothstep(.52,.44,f1)*step(n.y,2.)); g*=.70+.6*f2; g=mix(g,vec3(.20,.18,.16),smoothstep(.80,.55,n.y)*.8); alb=mix(g,vec3(.80,.85,.92),smoothstep(.25,.6,vC.b)); float path=smoothstep(.022+foot*.6,.0,abs(fbm(vP.xz*1.3+9.)-.5)*1.2)*step(vC.b,.2); alb=mix(alb,vec3(.42,.36,.26),path*.5);
-          float town=pow(vnoise(vP.xz*vec2(16.,16.)+3.),6.)*smoothstep(.42,.66,vnoise(vP.xz*1.1+7.)); em+=vec3(1.,.68,.34)*town*1.4*step(vC.b,.2); }
+        else if(vK==1.){ float f1=fbm(vP.xz*2.6+vP.y*2.),f2=vnoise(vP.xz*31.); vec3 wood=vec3(.028,.075,.030), mead=vec3(.16,.22,.07), crop=mix(vec3(.30,.25,.10),vec3(.12,.20,.06),step(.5,hash12(floor(vP.xz*mat2(.9,.43,-.43,.9)*vec2(5.,9.))))); float hi=smoothstep(.7,1.1,vC.b); vec3 g=mix(mead,wood,smoothstep(.42,.56,f1)); g=mix(g,crop,smoothstep(.55,.62,vnoise(vP.xz*.9+5.))*smoothstep(.52,.44,f1)*step(n.y,2.)); g*=mix(1.,.70+.6*f2,smoothstep(.06,.015,foot)); g=mix(g,vec3(.20,.18,.16),smoothstep(.80,.55,n.y)*.8); alb=mix(g,vec3(.80,.85,.92),smoothstep(.25,.6,vC.b)); float path=smoothstep(.022+foot*.6,.0,abs(fbm(vP.xz*1.3+9.)-.5)*1.2)*step(vC.b,.2); alb=mix(alb,vec3(.42,.36,.26),path*.5);
+          float town=pow(vnoise(vP.xz*vec2(16.,16.)+3.),6.)*smoothstep(.42,.66,vnoise(vP.xz*1.1+7.)); em+=vec3(1.,.68,.34)*town*.8*step(vC.b,.2); }
         else if(vK==2.){ float w=rooms(vec2(side.x,vP.y),vec2(46.,58.),.55,foot,t)*step(abs(n.y),.6); em+=mix(vec3(1.,.66,.32),vec3(.75,.88,1.),step(.72,t))*w*1.35; gloss=.5; }
         else if(vK==3.||vK==8.) { gloss=.6; if(vK==3.) em+=vec3(1.,.25,.12)*0.; }
         else if(vK==4.) em=vec3(1.,.82,.56)*2.6;
@@ -79,7 +79,7 @@ export function buildShip(q) {
         else if(vK==7.){ float w=rooms(vec2(vP.x,vP.y),vec2(30.,26.),.62,foot,t); em+=vec3(1.,.66,.32)*w*.9; float pil=smoothstep(.10,.03+foot*2.,abs(fract(vP.x*6.)-.5)-.38); alb*=.75+.35*pil; }
         float al=max(dot(n,uArch),0.); vec3 c=alb*(lm*vec3(1.35,1.12,.86)*1.5+ao*(vec3(.30,.44,.70)*al*1.0+vec3(.020,.032,.058)));
         float fr=pow(1.-nv,4.); vec3 R=reflect(V,n); c+=gloss*(vec3(.16,.27,.48)*ao*(fr*.55+.02)+vec3(.55,.72,1.)*pow(max(dot(R,uArch),0.),24.)*ao*.35);
-        if(vK==5.){ float sun=exp(-pow(R.z/max(R.y,.05)*2.2+vP.z*.55,2.)*2.); c+=vec3(1.,.78,.48)*sun*(.35+.4*fr)*step(0.,R.y)*(.5+lm.g); }
+        if(vK==5.){ float sun=exp(-pow(R.z/max(R.y,.05)*2.2+vP.z*.55,2.)*2.); float wide=exp(-pow((R.z/max(R.y,.05)*2.2+vP.z*.55)*.45,2.)); c=vec3(.030,.095,.150)+vec3(.10,.17,.24)*fr+vec3(1.,.80,.52)*(sun*.55+wide*.16); }
         gl_FragColor=vec4(c+em,uFade); }` })); S.bin = null;
   ship.add(body);
   body.frustumCulled = false;

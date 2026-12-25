@@ -1,6 +1,6 @@
 # One Slow Thought
 
-One unbroken zoom, from an oil lamp in a snowbound window out to a whole galaxy: 21 orders of magnitude, with people living at every one of them. Everything you see and hear is generated in the browser. There are no models, textures or recordings.
+One unbroken zoom, from an oil lamp in a snowbound window out to a whole galaxy: 21 orders of magnitude, with people living at every one of them. The land, the house, the trees, the ship and the nebula are built by the Python scripts in `tools/`, most of them with Blender. The rest, including all the sound, is generated in the browser. Nothing was downloaded or bought in.
 
 ```
 npx serve .        # or: python3 -m http.server
@@ -18,12 +18,29 @@ Spoiler-free note: it remembers what you did at the end, for nine days.
 |---|---|
 | `src/world.js` | The one coordinate system: metres, 64-bit, with the lamp flame at the origin |
 | `src/path.js` | The camera's way out, keyed on log10 of the distance from the lamp |
-| `src/house.js` | House, lamp, trees, snow, and the light through the window |
+| `src/cabin.js` | Loads the house and everything in it, with its baked light |
+| `src/trees.js` | Spruces at three levels of detail |
+| `src/house.js` | Fence, oil can, flame, frost, falling snow, and the light through the window |
 | `src/ring.js` | The ringworld: a single mesh whose grid spacing grows with distance from the lamp |
 | `src/space.js` | Ship, swarm, ray-marched black hole, star network and nebula, galaxy |
 | `src/post.js` | Bloom, exposure, the rush of the dive |
 | `src/audio.js` | The score: a Shepard tone that falls for as long as you travel outward |
 | `src/story.js` | Every word |
+
+## Rebuilding the assets
+
+You only need this to change the models. It takes Python with `bpy` (Blender as a module), `numpy`, `scipy`, `numba` and `pillow`. Each script takes an output folder.
+
+| Script | Makes |
+|---|---|
+| `tools/terrain.py` | The home valley, cut by simulated rivers |
+| `tools/ground.py` | The continents, as three nested maps |
+| `tools/house.py` | The house, and its lamplight and skylight |
+| `tools/spray.py` | One spray of spruce needles under snow |
+| `tools/ship.py` | The ship, and the light of its small sun |
+| `tools/nebula.py` | The nebula, as a block of density and starlight |
+
+`house.py` and `ship.py` accept `--preview` for a quick, noisy bake. Always copy all of a script's files together, because the light only fits the model from the same run.
 
 The ring is 3.7 million kilometres across because that is the size at which one turn a day gives you one gravity. The light-delay figures are the real ones for the distances shown.
 
