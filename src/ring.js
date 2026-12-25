@@ -13,24 +13,31 @@ const TOP_OCT = 25;                 // 2^25 m: continents
 
 // The valley was grown by tools/terrain.py: uplift, rivers, scree. Loaded before anything asks for a height.
 const T = { n: 0, span: 1, h: null, relief: { value: null }, cover: { value: null } };
+// Beyond it, tools/ground.py: the nearest thousand kilometres (b) and the country around that (c).
+const N = { n: 0, h: null, landB: { value: null }, landM: { value: null }, landC: { value: null }, lifeB: { value: null }, lifeM: { value: null }, lifeC: { value: null }, spans: { value: new THREE.Vector3(1, 1, 1) } };
+function decode(b, lo, hi) { // 16-bit heights as two byte planes side by side
+  const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height).data, n = b.height, h = new Float32Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = j * c.width + i; h[j * n + i] = lo + (d[o * 4] * 256 + d[(o + n) * 4]) / 65535 * (hi - lo); }
+  return h;
+}
 async function bitmap(url) {
   const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`);
   return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 }
 export async function loadTerrain(renderer) {
-  const [meta, hb, rb, cb] = await Promise.all([fetch('assets/terrain.json').then(r => r.json()), bitmap('assets/height.png'), bitmap('assets/relief.webp'), bitmap('assets/cover.webp')]);
-  const c = document.createElement('canvas'); c.width = hb.width; c.height = hb.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(hb, 0, 0);
-  const d = x.getImageData(0, 0, c.width, c.height).data, n = hb.height, h = new Float32Array(n * n);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = j * c.width + i; h[j * n + i] = meta.lo + (d[o * 4] * 256 + d[(o + n) * 4]) / 65535 * (meta.hi - meta.lo); }
-  Object.assign(T, { n, h, span: meta.span });
-  for (const [k, b] of [['relief', rb], ['cover', cb]]) { const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; T[k].value = t; }
+  const json = u => fetch(u).then(r => r.json());
+  const [meta, near, hb, nb, ...tx] = await Promise.all([json('assets/terrain.json'), json('assets/ground.json'), ...['height.png', 'height-b.png', 'relief.webp', 'cover.webp', 'land-b.webp', 'land-m.webp', 'land-c.webp', 'life-b.webp', 'life-m.webp', 'life-c.webp'].map(f => bitmap(`assets/${f}`))]);
+  Object.assign(T, { n: hb.height, h: decode(hb, meta.lo, meta.hi), span: meta.span }); Object.assign(N, { n: nb.height, h: decode(nb, near.lo, near.hi) }); N.spans.value.fromArray(near.spans);
+  [T.relief, T.cover, N.landB, N.landM, N.landC, N.lifeB, N.lifeM, N.lifeC].forEach((slot, i) => { const t = new THREE.Texture(tx[i]); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; slot.value = t; });
 }
-function grown(x, z) { // Catmull-Rom
-  const n = T.n, u = (x / T.span + 0.5) * n - 0.5, v = (z / T.span + 0.5) * n - 0.5, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, cl = q => q < 0 ? 0 : q >= n ? n - 1 : q;
+function sample({ n, h }, span, x, z) { // Catmull-Rom
+  const u = (x / span + 0.5) * n - 0.5, v = (z / span + 0.5) * n - 0.5, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, cl = q => q < 0 ? 0 : q >= n ? n - 1 : q;
   const cr = (a, b, c, d, t) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
-  const row = q => { const o = cl(q) * n; return cr(T.h[o + cl(i - 1)], T.h[o + cl(i)], T.h[o + cl(i + 1)], T.h[o + cl(i + 2)], f); };
+  const row = q => { const o = cl(q) * n; return cr(h[o + cl(i - 1)], h[o + cl(i)], h[o + cl(i + 1)], h[o + cl(i + 2)], f); };
   return cr(row(j - 1), row(j), row(j + 1), row(j + 2), g);
 }
+const grown = (x, z) => sample(T, T.span, x, z);
 /** Height near the house, metres above the doorstep. */
 function valley(x, z) {
   const r = Math.hypot(x, z), k = smooth(70, 260, r);
@@ -59,7 +66,9 @@ export function groundHeight(x, z) {
     const ww = c * 9000;
     const mm = smooth(0.05, 0.4, fbm2(x / 2.6e6 + 3, z / 2.6e6, 4) + 0.40 * Math.exp(-((rr / 2.6e5) ** 2)));
     const g = ww > 0 && r < 4e6 ? (1 - smooth(4e5, 4e6, r)) * (Math.min(ww, 1500) * 0.4 + mm * smooth(0, 500, ww) * 4200 * ridged2(x / 3.1e4, z / 3.1e4, 5)) : 0;
-    h = lerp(g, h, near); w = lerp(ww, w, near);
+    let gg = g, wg = ww; const kb = 1 - smooth(3.4e5, 4.6e5, r);
+    if (kb > 0) { const b = sample(N, N.spans.value.x, x, z); gg = lerp(g, Math.max(0, b * 2) * lerp(0.12, 1, smooth(2.5e4, 9e4, rr)), kb); wg = lerp(ww, b * 40, kb); }
+    h = lerp(gg, h, near); w = lerp(wg, w, near);
   }
   const rim = smooth(HW * 0.9925, HW * 0.999, Math.abs(z));
   return [h + rim * 9e5, w + rim * 1e5];
@@ -92,7 +101,9 @@ ${AIR}
 // centroid: at a ridge line MSAA would otherwise evaluate these outside the triangle
 centroid varying vec3 vPos,vN,vUp; centroid varying vec4 vP; centroid varying float vW;
 
-uniform sampler2D uRelief,uCover; uniform float uSpan;
+uniform sampler2D uRelief,uCover,uLandB,uLandM,uLandC,uLifeB,uLifeM,uLifeC; uniform float uSpan; uniform vec3 uSpans;
+vec2 slopeOf(vec2 e){ e=e*2.-1.; return sign(e)*e*e*1.5; }
+float shoreOf(float e){ e=e*2.-1.; return sign(e)*e*e*48.; }       // map pixels to the water's edge
 // Fractal noise with cells between top (metres) and the pixel footprint: value, gradient.
 vec3 windowed(vec2 p,float top,float foot,float rough){
   float k=log2(top),j0=floor(k),f=k-j0; vec3 s=vec3(0.);
@@ -115,6 +126,9 @@ vec3 archSky(vec3 d){
   float tex=.55+.6*vnoise(vec2(x*60.,z/HW*3.));
   return mix(sky,mix(vec3(.012,.018,.035),vec3(.62,.82,1.05)*tex,day),band*exp(-.16/max(d.y,.035)));
 }
+void chart(sampler2D A,sampler2D B,vec2 p,float span,float n,float k,inout vec2 sg,inout float wm,inout vec3 Li,inout float gw){
+  vec2 u=p/span+.5; vec3 a=texture2D(A,u).rgb,b=texture2D(B,u).rgb; float px=span/n, ed=(vnoise(p/px*.8)+vnoise(p/px*2.3)*.5+vnoise(p/px*6.9)*.25-.87)*1.6;
+  sg+=k*slopeOf(a.xy); wm+=k*(shoreOf(a.z)+ed); Li+=k*b; gw+=k; }
 float footprints(vec2 p,out vec2 g){
   g=vec2(0.); float u=-p.x-.75; if(u<0.||u>48.) return 0.;
   float best=0.;
@@ -169,12 +183,19 @@ void main(){
   vec3 cont=windowed(p+bend,max(top,4096.),foot,.44);
   float amp=.21*exp2((min(j0,25.)-25.)*.62)*9000.*2.;
   float w=mix(vP.w+cont.x*amp, vP.w+(vnoise(p/40.)+vnoise(p/9.)-1.)*3., local);
+  // mapped country, dissolving into the unmapped
+  float mm=max(abs(p.x),abs(p.y)), kc=1.-smoothstep(1.9e7,2.7e7,mm+(vnoise(p/2.6e6)-.5)*5e6), km=1.-smoothstep(2.5e6,3.35e6,mm+(vnoise(p/4e5)-.5)*6e5), kb=1.-smoothstep(3.6e5,4.7e5,mm+(vnoise(p/6e4)-.5)*8e4); km*=1.-kb; kc*=1.-kb; kc=min(kc,1.-km);
+  vec3 Li=vec3(0.); float wm=0.; vec2 sg=vec2(0.); float gw=0.;
+  if(kc>0.) chart(uLandC,uLifeC,p,uSpans.z,4096.,kc,sg,wm,Li,gw);
+  if(km>0.) chart(uLandM,uLifeM,p,uSpans.y,2048.,km,sg,wm,Li,gw);
+  if(kb>0.) chart(uLandB,uLifeB,p,uSpans.x,2048.,kb,sg,wm,Li,gw);
+  if(gw>0.) w=mix(w,wm/gw*60.,gw*(1.-local));
   float land=smoothstep(-1.,1.,w/max(fwidth(w),1e-3));
   float rim=smoothstep(HW*.992,HW*.9945,abs(p.y));
 
   // --- relief
   vec3 det=windowed(p*1.03+3.7,clamp(r*.02,1.2,2e4),foot,.92);
-  vec3 nG=normalize(vUp-sl.x*ringTan(p.x)-sl.y*vec3(0,0,1)); vec3 nB=normalize(mix(vN,nG,grown));
+  vec3 nG=normalize(vUp-sl.x*ringTan(p.x)-sl.y*vec3(0,0,1)); vec3 nB=normalize(mix(vN,nG,grown)); float out_=(1.-grown)*gw*land; nB=normalize(mix(nB,normalize(vUp-sg.x*1.25*ringTan(p.x)-sg.y*1.25*vec3(0,0,1)),out_*(1.-local)));
   float steep=1.-dot(nB,vUp);
   float bump=mix(.10,.55,smoothstep(.02,.22,steep))*smoothstep(3.,120.,r)+.045;
   bump*=mix(1.,.55,smoothstep(1e5,1e7,dist))*mix(1.,.55,grown);
@@ -184,7 +205,10 @@ void main(){
   // --- colour
   vec3 biome=windowed(p*.77+91.,clamp(top*2.,3e4,3e7),foot,.5);
   float dry=smoothstep(-.35,.55,biome.x), cold=smoothstep(.60,1.10,abs(p.y)/HW+biome.x*.22);
+  dry=mix(dry,smoothstep(.15,.85,Li.g/max(gw,1e-3)),gw*(1.-local));
   float winter=max(1.-smoothstep(2e5,3.5e6,r+biome.x*9e5),cold*.9);
+  float high=Li.b/max(gw,1e-3), fz=(vnoise(p/3.1e5)+vnoise(p/9e4)*.5+vnoise(p/2.6e4)*.25-.87);
+  winter=mix(winter,max(1.-smoothstep(9e5,2.6e6,r+biome.x*9e5+fz*1.3e6-high*1.8e6),smoothstep(.62,.95,high+fz*.35)),gw*(1.-local));
   vec3 veg=mix(vec3(.045,.095,.040),vec3(.27,.20,.105),dry);
   veg=mix(veg,vec3(.20,.19,.17),smoothstep(.10,.42,steep+vP.z/9000.));
   vec3 snow=vec3(.80,.86,.95);
@@ -242,8 +266,9 @@ void main(){
     for(int i=0;i<5;i++){ float jj=kf+float(i),c=exp2(jj); if(c>2e6) break; float ww=i==0?1.-ff:(i==4?ff:1.);
       vec2 q=p/c+mod(jj,7.)*13.7,id=floor(q); vec2 pt=.2+.6*hash22(id+jj); float hs=hash12(id*1.7+jj*3.1);
       float dens=smoothstep(.60,.92,vnoise(id/19.+5.))*.75+smoothstep(.07,.0,abs(vnoise(id/13.+jj)-.5))*smoothstep(.45,.80,vnoise(id/41.+2.))*.60+.006;
+      dens=mix(dens,Li.r*Li.r*.95+.002,gw*(1.-local));
       vec2 e=q-id-pt; float on=step(1.-dens*.80,hs), px=c/foot, rad=.80+.75*pow(fract(hs*17.),3.); web+=ww*on*exp(-dot(e,e)*px*px/(rad*rad))*(.5+2.2*pow(fract(hs*91.),3.)); }
-    web*=1.7*(1.-smoothstep(.02,.10,steep)); web+=.22*pow(smoothstep(.45,.95,vnoise(p/max(foot*95.,2e4)+5.)),2.)*vnoise(p/max(foot*9.,2e3));
+    web*=1.7*mix(1.-smoothstep(.02,.10,steep),1.,gw); web+=gw*(1.-local)*pow(Li.r,2.6)*.85*(.55+.9*vnoise(p/max(foot*2.2,300.))); web+=.22*pow(smoothstep(.45,.95,vnoise(p/max(foot*95.,2e4)+5.)),2.)*vnoise(p/max(foot*9.,2e3));
     float up=mix(land,1.,.05)*(1.-rim)*smoothstep(6e3,4e4,r);
     web+=smoothstep(4e4,6e5,foot)*(.035+2.6*pow(vnoise(p/1.5e7+3.),2.)*pow(vnoise(p/2.6e6+8.),3.)*(.4+1.2*vnoise(p/6e5)));
     vec3 lc=mix(vec3(1.,.55,.20),vec3(.75,.90,1.),smoothstep(.55,.85,vnoise(p/2.3e6)));
@@ -311,7 +336,7 @@ export function* buildRing(quality) {
   g.setAttribute('aP', new THREE.BufferAttribute(aP, 4));
   g.setAttribute('aSlope', new THREE.BufferAttribute(aS, 2));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
-  const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...share(...AIR_UNIFORMS), uRelief: T.relief, uCover: T.cover, uSpan: { value: T.span } }, side: THREE.DoubleSide });
+  const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...share(...AIR_UNIFORMS), uRelief: T.relief, uCover: T.cover, uLandB: N.landB, uLandM: N.landM, uLandC: N.landC, uLifeB: N.lifeB, uLifeM: N.lifeM, uLifeC: N.lifeC, uSpans: N.spans, uSpan: { value: T.span } }, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, m);
   mesh.frustumCulled = false;
   return { mesh, vertices: nx * nz };
