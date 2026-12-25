@@ -17,7 +17,7 @@ export class Room {
     const url = `${base}${name}/`, s = opt.small ? '.s' : '', { room, out } = await unpack(url); opt.tick?.(); const r = new Room(); r.name = name; r.info = room; r.shared = shared; r.renderer = renderer; r.scene = new THREE.Scene(); r.scene.matrixWorldAutoUpdate = true;
     const L = room.layers; nocube ??= blackCube();
     const mats = [...new Set(Object.keys(room.maps).map(k => k.split('_')[0]))], tex = {}; await Promise.all(mats.flatMap(k => L.map(async l => { tex[k + l] = await image(`${url}${k}_${l}${s}.webp`); opt.tick?.(); })));
-    const P = await Promise.all(room.probes.flatMap((p, i) => L.map(async l => [i, l, await image(`${url}p${i}_${l}${s}.webp`)]))); opt.tick?.();
+    const P = await Promise.all(room.probes.flatMap((p, i) => L.map(async l => [i, l, await image(`${url}p${i}_${l}.webp`)]))); opt.tick?.();
     r.cubes = room.probes.map(() => []); for (const [i, l, t] of P) { r.cubes[i][L.indexOf(l)] = probeCube(renderer, t, room.panos[i][l]); t.dispose(); }
     const pad = a => Array.from({ length: NLAY }, (_, i) => a[i]?.texture || nocube), pr = i => room.probes[Math.min(i, room.probes.length - 1)], corner = (f) => [0, 1].map(i => { const p = pr(i), a = web(p.lo), b = web(p.hi); return f(a, b); });
     const v3 = f => V3(...[0, 1, 2].map(i => L[i] ? f(L[i]) || 1 : 1));
