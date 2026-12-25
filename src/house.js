@@ -257,7 +257,7 @@ export function buildHouse(quality) {
         vec3 c=vec3(.10,.15,.23)*f*.9+fl*f*.55+fl*pow(max(dot(r,l),0.),30.)*.6; float a=f*.35;
         float side=smoothstep(.93,1.,abs(n.z)); c+=vec3(.16,.22,.32)*side*.25;
         if(vP.y<-.13){ float lev=mix(-.246,-.150,uOil)+sin(vP.z*60.+uTime*3.)*.0006; float o=1.-smoothstep(lev-.0012,lev+.0012,vP.y);
-          float thick=abs(dot(n,V)); c+=o*vec3(.62,.24,.035)*(.12+.60*uFlame)*(.25+thick*.6)+vec3(1.,.62,.2)*uFlame*exp(-pow((vP.y-lev)*620.,2.))*.7; a=mix(a,.72,o); }
+          float thick=abs(dot(n,V)); c+=o*vec3(.50,.155,.014)*(.12+.50*uFlame)*(.25+thick*.6)+vec3(1.,.62,.2)*uFlame*exp(-pow((vP.y-lev)*620.,2.))*.7; a=mix(a,.72,o); }
         gl_FragColor=vec4(c,a); }`,
   });
   const glass = new THREE.Mesh(L([[0.016, -0.25], [0.04, -0.243], [0.062, -0.222], [0.068, -0.195], [0.062, -0.166], [0.04, -0.145], [0.024, -0.135]]), glassMat);

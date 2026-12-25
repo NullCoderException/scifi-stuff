@@ -1,0 +1,32 @@
+# One Slow Thought
+
+One unbroken zoom, from an oil lamp in a snowbound window out to a whole galaxy: 21 orders of magnitude, with people living at every one of them. Everything you see and hear is generated in the browser. There are no models, textures or recordings.
+
+```
+npx serve .        # or: python3 -m http.server
+```
+
+Then open the address it prints. It needs WebGL 2 and any recent browser. `index.html` won't run from `file://`, because browsers refuse to load modules that way.
+
+**Controls:** watch it drift, or scroll to travel, drag to look around, and click a light to hear from whoever lives there. On a phone, drag up and down to travel. Space pauses the drift, `m` mutes. The ruler on the right goes anywhere.
+
+Spoiler-free note: it remembers what you did at the end, for nine days.
+
+## How it works
+
+| File | What it does |
+|---|---|
+| `src/world.js` | The one coordinate system: metres, 64-bit, with the lamp flame at the origin |
+| `src/path.js` | The camera's way out, keyed on log10 of the distance from the lamp |
+| `src/house.js` | House, lamp, trees, snow, and the light through the window |
+| `src/ring.js` | The ringworld: a single mesh whose grid spacing grows with distance from the lamp |
+| `src/space.js` | Ship, swarm, ray-marched black hole, star network and nebula, galaxy |
+| `src/post.js` | Bloom, exposure, the rush of the dive |
+| `src/audio.js` | The score: a Shepard tone that falls for as long as you travel outward |
+| `src/story.js` | Every word |
+
+The ring is 3.7 million kilometres across because that is the size at which one turn a day gives you one gravity. The light-delay figures are the real ones for the distances shown.
+
+Add `?still` to the address to stop the draw loop and render single frames from the console with `still({ s: 13.566 })`; `await bench(13.566)` gives milliseconds per frame.
+
+three.js (MIT) is vendored in `vendor/`.

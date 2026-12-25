@@ -6,14 +6,14 @@ import { SUN_POS, HOLE_POS, HOLE_RS, HOLE_AXIS, RING_R, RING_W, AU, LY } from '.
 /** Places to stop on the way out. `word` is the piece of the thought that has arrived by then. */
 export const STOPS = [
   { s: 1.36, id: 'house', name: 'The house', text: 'I lived here when I was still small enough to live somewhere.', hold: 7.5 },
-  { s: 3.55, id: 'valley', name: 'The valley', text: 'There were four hundred neighbours. Some of them had wings. We borrowed each other’s ladders anyway.', hold: 8 },
+  { s: 2.78, id: 'valley', name: 'The valley', text: 'There were four hundred neighbours. Some of them had wings. We borrowed each other’s ladders anyway.', hold: 8 },
   { s: 7.35, id: 'ship', name: 'Above the valley', text: 'It was a good place to be from. People were always stopping to look.', hold: 7.5 },
   { s: 9.554, id: 'ring', name: 'The ring', text: 'When one body wasn’t enough I took another, and then a few thousand. We still met for dinner. It took twelve seconds to pass the salt.', hold: 9.5, word: 'did' },
   { s: 11.72, id: 'swarm', name: 'The swarm', text: 'Then I moved into the light itself. Nine hundred billion people live around this star. On a busy day a third of them are me.', hold: 9, word: 'I' },
   { s: 13.566, id: 'hole', name: 'The archive', text: 'What I couldn’t stand to lose, I wrote around the edge of a black hole, where time runs slowest.', hold: 9, word: 'leave' },
   { s: 15.7, id: 'empty', name: 'Nothing', text: 'This part is empty. I’ve kept it that way. Everyone should have some.', hold: 6.5, word: 'the' },
   { s: 17.55, id: 'mail', name: 'Between the stars', text: 'Out here I am mostly post. A joke takes eleven years to land. You learn to tell better jokes.', hold: 9, word: 'light' },
-  { s: 21.02, id: 'galaxy', name: 'All of me', text: 'And this is everyone I am. Light needs a hundred thousand years to get across, so I’ve had time for exactly one thought.', hold: 11, word: 'on' },
+  { s: 21.02, id: 'galaxy', name: 'All of me', text: 'And this is everyone I am. Light needs a hundred thousand years to get across, so I’ve had time for exactly one thought.', hold: 11 },
 ];
 
 /** nine days of oil, a hundred thousand years */
@@ -29,10 +29,10 @@ const plus = (v, k, d) => [v.x + d.x * k, v.y + d.y * k, v.z + d.z * k];
 export const VOICES = () => [
   [0.9, 1.75, [-5.2, -1.3, 2.75], 'Footprints', 'Fresh. Up to the door, and back again.'],
   [0.9, 1.75, [1.1, 1.0, 3.45], 'A ladder', 'Ferrin’s. It’s been here a while.'],
-  [2.7, 4.2, ground(1500, -330, 20), 'Ferrin Oake, neighbour', 'Became a flock of geese for the winter. Back in spring, probably.'],
-  [2.7, 4.2, ground(3100, 60, 4), 'The lake', 'Has voted eleven years running to stay frozen.'],
-  [2.9, 4.7, [14500, 9000, -1900], 'The spire at Low Haven', 'Three hundred kilometres, straight up. The lift has a library in it, and people miss their floor on purpose.'],
-  [2.7, 4.0, ground(5200, 420, 60), 'House forty-one', 'Two sisters, one of whom is the house.'],
+  [2.2, 3.7, ground(1500, -330, 20), 'Ferrin Oake, neighbour', 'Became a flock of geese for the winter. Back in spring, probably.'],
+  [2.2, 3.7, ground(3100, 60, 4), 'The lake', 'Has voted eleven years running to stay frozen.'],
+  [2.2, 4.4, [14500, 2300, -1900], 'The spire at Low Haven', 'Three hundred kilometres, straight up. The lift has a library in it, and people miss their floor on purpose.'],
+  [2.2, 3.7, ground(5200, 420, 60), 'House forty-one', 'Two sisters, one of whom is the house.'],
   [6.7, 8.1, P(7.35, 0.24, 0.36, 0.24), 'Perfectly Good Explanation', 'A ship. Three thousand kilometres long, eleven billion aboard. It only stopped to look at the geese.'],
   [6.3, 8.2, P(7.35, -0.42, -0.42, 1.0), 'The Quiet Sea', 'One person. It took her nine hundred years to learn to be tidal.'],
   [6.3, 8.2, P(7.35, 0.52, -0.45, 1.1), 'Ombrel, a city', 'Nobody is allowed to live here twice. It’s a rule, and also a compliment.'],
@@ -54,7 +54,7 @@ export const VOICES = () => [
   [20.7, 21.7, P(21.02, -0.62, 0.62, 9), 'Another galaxy', 'It’s been blinking. Give it time.'],
 ];
 
-export const LANDMARKS = [[0, 'the lamp'], [3.3, 'the valley'], [6.48, 'a ship'], [9.57, 'the ring'], [11.4, 'the swarm'], [13.54, 'the archive'], [17.3, 'the nearest stars'], [20.98, 'the galaxy']];
+export const LANDMARKS = [[0, 'the lamp'], [2.78, 'the valley'], [6.48, 'a ship'], [9.57, 'the ring'], [11.4, 'the swarm'], [13.54, 'the archive'], [17.3, 'the nearest stars'], [20.98, 'the galaxy']];
 
 const nf = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 const sig = x => { if (x >= 100) { const k = 10 ** (Math.floor(Math.log10(x)) - 1); return nf.format(Math.round(x / k) * k); } return x >= 10 ? String(Math.round(x)) : String(+x.toPrecision(2)); };

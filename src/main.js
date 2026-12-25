@@ -46,14 +46,17 @@ async function build() {
   say('Sorting the post', 0.82); await pause(); const mail = buildMail(quality); mail.nebula.position.copy(place(17.55, 0.42, -0.08, 1.02).divideScalar(LY));
   say('Counting everyone', 0.90); await pause(); const gal = buildGalaxy(renderer, quality); gal.setAnswer(place(21.02, -0.62, 0.62, 9).normalize().multiplyScalar(2600));
   layers = { back, gal, mail, hole, swarm, ship };
-  makeLabels(); makeRuler(); resize(); say('', 1);
+  // go everywhere once, very small, so that nothing has to compile mid-journey
+  makeLabels(); makeRuler(); resize(96, 60, 1);
+  for (const [i, q] of STOPS.entries()) { say('Walking the route', 0.93 + i * 0.007); await pause(); st.s = q.s; st.rush = 0; draw(); }
+  st.s = 1.36; draw(); resize(); say('', 1);
 }
 
 // ------------------------------------------------------------------ draw
 let W = 0, HH = 0, scale = 1;
 function resize(w = innerWidth, h = innerHeight, dpr = null) {
   const cap = phone ? 1.1e6 : 3.0e6; let d = dpr ?? Math.min(devicePixelRatio || 1, 2); if (dpr === null) d = Math.min(d, Math.sqrt(cap / (w * h))) * scale;
-  W = Math.max(2, Math.round(w * d)); HH = Math.max(2, Math.round(h * d)); renderer.setPixelRatio(1); renderer.setSize(W, HH, false); post.size(W, HH); cam.aspect = w / h; G.uDpr.value = Math.max(1, HH / 900); st.w = w; st.h = h; drawRuler();
+  W = Math.max(2, Math.round(w * d)); HH = Math.max(2, Math.round(h * d)); renderer.setPixelRatio(1); renderer.setSize(W, HH, false); post.size(W, HH); cam.aspect = w / h; G.uDpr.value = Math.max(1, HH / 1000); st.w = w; st.h = h; drawRuler();
 }
 const EXPOSURE = [[-0.1, 1.05], [0.6, 1.25], [1.36, 2.5], [3.5, 2.5], [5, 2.3], [7.3, 2.1], [8.6, 1.45], [9.8, 1.25], [11, 1.1], [11.7, 0.95], [12.8, 1.1], [13.6, 1.0], [14.6, 1.5], [15.7, 1.7], [17.5, 1.35], [18.7, 1.0], [19.6, .55], [21, 1.25], [22, 1.3]];
 const curve = (T, s) => { let i = 0; while (i < T.length - 2 && s > T[i + 1][0]) i++; return lerp(T[i][1], T[i + 1][1], smooth(T[i][0], T[i + 1][0], s)); };
@@ -137,14 +140,15 @@ function narrate() {
   if (best !== current) { current = best; speak(best >= 0 ? STOPS[best].text : ''); st.arrived = st.t; autoOpen = -1; if (best >= 0 && STOPS[best].word) score.wave(st.s); }
   let k = 0; STOPS.forEach((q, i) => { if (q.word && st.s > q.s - 0.35) k = i; }); if (k !== heard && !st.done) { heard = k; thoughtSoFar(k); }
 }
-const wait = ms => new Promise(r => setTimeout(r, ms));
+// waits run on the piece's own clock, so a hidden tab pauses the story too
+const waits = []; const wait = ms => new Promise(r => waits.push([st.t + ms / 1000, r]));
 async function ask() {
-  st.asked = true; st.mode = 'ask'; await wait(9500); speak(''); st.labels = 0; await wait(900); thoughtSoFar(0); await wait(700); speak('did I leave the light on?', 'big'); score.thanksless?.(); score.bell(293.66, .09); score.bell(440, .06, .5); await wait(3600); offer([['Go and see', dive]]);
+  st.asked = true; st.mode = 'ask'; await wait(9500); speak(''); st.labels = 0; await wait(900); thoughtSoFar(0); await wait(700); document.body.classList.add('quiet'); speak('did I leave the light on?', 'big'); score.bell(293.66, .09); score.bell(440, .06, .5); await wait(3600); offer([['Go and see', dive]]);
 }
 function offer(list) { const b = $('offer'); b.innerHTML = ''; for (const [t, f] of list) { const e = document.createElement('button'); e.textContent = t; e.onclick = () => { b.classList.remove('on'); setTimeout(() => { b.innerHTML = ''; }, 500); f(); }; b.append(e); } b.classList.add('on'); }
 function dive() { speak(''); st.mode = 'dive'; st.t0 = st.t; st.from = st.s; st.yawT = st.pitchT = 0; document.body.classList.add('quiet'); }
 async function arrive() {
-  st.mode = 'lamp'; const oil = oilNow(); await wait(1500); speak('It’s on.'); await wait(3400);
+  st.mode = 'lamp'; document.body.classList.add('lampside'); const oil = oilNow(); await wait(1500); speak('It’s on.'); await wait(3400);
   if (mem.filledAt && oil > 0.02) { const days = Math.floor((Date.now() - mem.filledAt) / 864e5), next = new Date(mem.filledAt + BURN_DAYS * 864e5); speak(`${days < 1 ? 'You filled it today' : days === 1 ? 'You filled it yesterday' : `You filled it ${days} days ago`}. It will need someone again on ${next.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.`); await wait(6500); return finish(); }
   speak('The lamp holds nine days of oil. I have been away for a hundred thousand years.'); await wait(6200);
   speak(`So it has been filled ${nf.format(mem.count)} times, by whoever was passing. Nobody ever asked them to.`); await wait(7200); speak('It’s getting low.'); await wait(1300);
@@ -155,13 +159,14 @@ async function filled() {
   st.mode = 'filled'; pressing = false; $('hold').classList.remove('on'); mem.filledAt = Date.now(); mem.count += 1; keep(); score.thanks(); st.wave = 0; st.sent = st.t; speak(nf.format(mem.count), 'count'); await wait(4200);
   speak('The answer has just left the window. It will be at the archive in thirty-two hours, and at the last of me in fifty thousand years.'); await wait(8200); speak('Thank you. I would have worried.'); await wait(6000); finish();
 }
-function finish() { st.done = true; document.body.classList.remove('quiet'); offer([['Go back out', () => { st.mode = 'manual'; st.goal = 1.36; st.labels = 1; current = null; setDrift(false); $('drift').textContent = 'Drift'; }], ['Stay a while', () => { speak(''); setTimeout(() => offer([['Go back out', () => { st.mode = 'manual'; st.goal = 1.36; st.labels = 1; current = null; }]]), 20000); }]]); }
+function leave() { document.body.classList.remove('lampside'); speak(''); st.mode = 'manual'; st.goal = 1.36; st.labels = 1; current = null; setDrift(false); }
+function finish() { st.done = true; document.body.classList.remove('quiet'); document.body.classList.add('visited'); offer([['Go back out', leave], ['Stay a while', () => { speak(''); wait(20000).then(() => offer([['Go back out', leave]])); }]]); }
 
 // ------------------------------------------------------------------ the loop
 const score = new Score();
 const DIVE = calm ? 6 : 19;
 function step(dt) {
-  st.t += dt; const s0 = st.s;
+  st.t += dt; const s0 = st.s; for (let i = waits.length - 1; i >= 0; i--) if (st.t >= waits[i][0]) waits.splice(i, 1)[0][1]();
   if (st.mode === 'title') { st.goal = 1.36; }
   if (st.mode === 'drift') { const q = STOPS[st.stop]; const left = q.s - st.s; if (Math.abs(left) < 0.015) { st.held += dt; cycleVoices(st.held); if (st.held > q.hold + 2.5 && st.stop < STOPS.length - 1) { st.stop++; st.held = 0; } } else { const v = 0.50 * Math.min(1, Math.abs(left) / 0.55 + 0.02); st.dv = lerp(st.dv || 0, v, 1 - Math.exp(-dt * 1.4)); st.s += Math.sign(left) * Math.min(Math.abs(left), st.dv * dt); } st.goal = st.s; }
   else if (st.mode === 'dive') { const u = Math.min(1, (st.t - st.t0) / DIVE), e = u < 0.16 ? 0 : (u - 0.16) / 0.84; const pull = 0.10 * Math.sin(Math.min(1, u / 0.16) * Math.PI); const k = 1 - Math.pow(1 - e, 2.5), ez = k * smooth(0, 0.22, e) + (1 - smooth(0, 0.22, e)) * e * e * 3; st.s = lerp(st.from, 0.0, Math.min(1, ez)) + pull; st.goal = st.s; if (u >= 1) { st.s = 0; arrive(); } }
@@ -221,7 +226,8 @@ build().then(() => {
   if (STILL) {
     window.still = (o = {}) => { Object.assign(st, { black: 1, wave: -1, rush: 0, yaw: 0, pitch: 0, flame: .8, labels: 1 }, o); if ('oil' in o) lamp.oil.value = o.oil; if ('pour' in o) lamp.pour.value = o.pour; if (o.w) resize(o.w, o.h, o.dpr || 1); draw(); hudT = -1e9; hud(performance.now()); if (o.ui) { document.body.className = 'ready ' + (o.cls || ''); st.mode = 'manual'; current = null; heard = -1; narrate(); } renderer.getContext().finish(); return true; };
     window.bench = (s, n = 40) => { Object.assign(st, { s, black: 1 }); const gl = renderer.getContext(), px = new Uint8Array(4), go = () => { draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }; go(); go(); const t = performance.now(); for (let i = 0; i < n; i++) { st.t += .016; go(); } return (performance.now() - t) / n; };
-    window.st = st; window.isReady = true; return;
+    window.sim = async (sec, dt = 1 / 30) => { for (let i = 0; i < sec / dt; i++) { step(dt); await null; } return { s: +st.s.toFixed(3), mode: st.mode, line: $('line').textContent, flame: +st.flame.toFixed(2), oil: +lamp.oil.value.toFixed(2), rush: +st.rush.toFixed(2), wave: +st.wave.toFixed(2) }; };
+    window.press = v => { pressing = v; }; window.st = st; window.isReady = true; return;
   }
   window.__ost = st; requestAnimationFrame(t => { last = t; loop(t); });
 }).catch(e => { console.error(e); $('loadword').textContent = 'This needs WebGL 2, and something went wrong starting it: ' + e.message; });

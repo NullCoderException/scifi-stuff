@@ -14,7 +14,7 @@ export class Score {
     if (this.on) { this.ctx.resume?.(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!ctx && !AC) return;
     const c = this.ctx = ctx || new AC(); this.on = true;
-    const master = this.master = c.createGain(); master.gain.value = 0; master.gain.linearRampToValueAtTime(this.muted ? 0 : 0.85, c.currentTime + 3);
+    const master = this.master = c.createGain(); master.gain.value = 0; master.gain.linearRampToValueAtTime(this.muted ? 0 : 1.5, c.currentTime + 3);
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; master.connect(comp); comp.connect(c.destination);
     // a room the size of whatever we're looking at
     const len = 6.5, buf = c.createBuffer(2, c.sampleRate * len, c.sampleRate);
@@ -33,7 +33,7 @@ export class Score {
     const loop = (type, f, q) => { const s = c.createBufferSource(); s.buffer = noise; s.loop = true; const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(b); b.connect(g); g.connect(master); g.connect(rev); s.start(); return { b, g }; };
     this.wind = loop('bandpass', 420, 0.7); this.rush = loop('bandpass', 300, 0.5); this.fire = loop('lowpass', 90, 1.2); this.pour = loop('bandpass', 900, 5);
   }
-  mute(m) { this.muted = m; if (this.on) this.master.gain.setTargetAtTime(m ? 0 : 0.85, this.ctx.currentTime, 0.15); }
+  mute(m) { this.muted = m; if (this.on) this.master.gain.setTargetAtTime(m ? 0 : 1.5, this.ctx.currentTime, 0.15); }
   bell(f, g = 0.1, at = 0, dur = 4) {
     if (!this.on) return; const c = this.ctx, t = c.currentTime + at;
     for (const [m, a, d] of [[1, 1, 1], [2.756, 0.32, 0.5], [5.404, 0.12, 0.22]]) { if (f * m > 9000) continue; const o = c.createOscillator(), v = c.createGain(); o.frequency.value = f * m; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g * a, t + 0.006); v.gain.exponentialRampToValueAtTime(1e-4, t + dur * d); o.connect(v); v.connect(this.master); v.connect(this.rev); o.start(t); o.stop(t + dur * d + 0.1); }
