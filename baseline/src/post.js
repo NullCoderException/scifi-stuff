@@ -6,7 +6,7 @@ const DEPTH = `uniform sampler2D uD; uniform mat4 uInv; uniform vec3 uEye;
 vec3 wpos(vec2 uv){ float d = textureLod(uD, uv, 0.).r; vec4 p = uInv * vec4(vec3(uv, d) * 2. - 1., 1.); return p.xyz / p.w; }`;
 export class Post {
   constructor(renderer, { samples = 4, levels = 6 } = {}) {
-    this.r = renderer; this.main = RT({ depthBuffer: true, samples }); this.main.depthTexture = new THREE.DepthTexture(4, 4, THREE.FloatType); this.main.depthTexture.format = THREE.DepthFormat;
+    this.r = renderer; this.main = RT({ depthBuffer: true, stencilBuffer: true, samples }); this.main.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedInt248Type); this.main.depthTexture.format = THREE.DepthStencilFormat;
     this.shaft = [RT(), RT()]; this.mips = Array.from({ length: levels }, () => RT()); this.ad = [0, 1].map(() => RT({ minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })); this.ad.forEach(a => a.setSize(1, 1)); this.flip = 0;
     // window shafts: march the view ray; each step asks whether the sun reaches it through the glazing bars
     this.mShaft = pass(`${DEPTH}

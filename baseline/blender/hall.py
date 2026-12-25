@@ -3,7 +3,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from props import *
 import layout as Lo
 r = Room('hall', ['day', 'glow'], 11); W, SPR, RISE_ = 34.0, 22.0, 26.0; YA = 46.0         # the nave runs back to YA, then the apse
-STONE, PALE, DARK, BLUE = '#efe2cc', '#fbf3e4', '#cdbba0', '#2f6a80'; KZ, KY = 4.2, 47.0             # kitchen floor height, kitchen front
+STONE, PALE, DARK, BLUE = '#efe2cc', '#fbf3e4', '#cdbba0', '#86b9c4'; KZ, KY = 4.2, 47.0             # kitchen floor height, kitchen front
 arc = lambda k, d=0: ((W - d) * -cos(pi * k), SPR + (RISE_ - d) * sin(pi * k)); r.meta['cell'] = 30
 BAY = YA / 5
 # ---- floor
@@ -22,8 +22,8 @@ with r.to('A'):
         P = [(-W, b * BAY, 0)] + [(arc(k / 48)[0], b * BAY, arc(k / 48)[1]) for k in range(49)] + [(W, b * BAY, 0)]; r.sweep([(x, y + .5) for x, y in prof], P, 'ashlar', STONE, side=lambda i: (0, 1, 0))
       for s in (-1, 1):      # capitals and bases
             for z, h, k in ((0, 1.6, 2.5), (SPR - .8, 1.1, 2.6), (SPR + .3, .4, 2.9)): r.box((s * (W - .35), b * BAY, z + h / 2), (1.9, k, h), 'ashlar', PALE, .10)
-    def vault(y0, y1): r.grid(lambda u, v: (arc(u)[0], y0 + (y1 - y0) * v, arc(u)[1]), 48, 1, 'ashlar', BLUE, smooth=True)
-    vault(-.6, YA)
+    def vault(y0, y1): r.grid(lambda u, v: (arc(u)[0], y0 + (y1 - y0) * v, arc(u)[1]), 64, 14, 'ashlar', BLUE, flip=True)
+    with r.to('V'): vault(-.6, YA)
     for b in range(5):
       with r.to('V'):
         y0, y1 = b * BAY + .9, (b + 1) * BAY - .9
@@ -60,8 +60,9 @@ with r.to('A'):
                 win = [(x, z + 4.6) for x, z in half(ch * .50, 14.2, 18)]; r.plate([(-ch / 2 - .3, 0), (ch / 2 + .3, 0), (ch / 2 + .3, SPR + .2), (-ch / 2 - .3, SPR + .2)], [win], 1.4, 'ashlar', STONE)
                 r.box((0, -.05, 4.3), (ch * .62, .9, .6), 'ashlar', PALE, .08); r.box((0, -.15, 2.0), (ch * .5, .4, 2.6), 'ashlar', DARK, .06)
         r.lathe([(W - .9, SPR - .7), (W - 1.2, SPR - .2), (W - 1.3, SPR + .2), (W - .7, SPR + .4), (W + .3, SPR + .4)], 'ashlar', PALE, n=54, a0=0, a1=pi, solid=False, angle=.4)
-        dome = lambda u, v, d=0: ((W - d) * cos(pi * u) * cos(pi / 2 * v), (W - d) * sin(pi * u) * cos(pi / 2 * v), SPR + (RISE_ - d) * sin(pi / 2 * v)); r.grid(lambda u, v: dome(u, v), 54, 22, 'ashlar', BLUE, flip=False)
+        dome = lambda u, v, d=0: ((W - d) * cos(pi * u) * cos(pi / 2 * v), (W - d) * sin(pi * u) * cos(pi / 2 * v), SPR + (RISE_ - d) * sin(pi / 2 * v)); 
         with r.to('V'):
+          r.grid(lambda u, v: dome(u, v), 80, 30, 'ashlar', BLUE, flip=True)
           for v in (.13, .27, .41, .55, .69, .81): r.sweep([(-.32, -.3), (.32, -.3), (.32, .25), (-.32, .25)], [dome(k / 54, v, .25) for k in range(55)], 'ashlar', '#e8cf9c', side=lambda i, v=v: (0, 0, 1))
     for i in range(AP + 1):
         a = ang(i); c, s = cos(a), sin(a); pts = [(c * (W - .5) * cos(pi / 2 * t), YA + s * (W - .5) * cos(pi / 2 * t), SPR + (RISE_ - .5) * sin(pi / 2 * t)) for t in [k / 26 * .94 for k in range(27)]]

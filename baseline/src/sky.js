@@ -23,7 +23,7 @@ export class Sky {
 /** the face of the cut: earth with the museum's outlines cut through it */
 export function earth(L) {
   L.rooms.stairs = L.rooms.stairs.map(([x, y]) => [Math.max(x, -13.94), y]);       // the bedroom ends at -14: the two holes must not touch
-  const g = L.ground, s = new THREE.Shape(); s.moveTo(g[0][0], -42); s.lineTo(g.at(-1)[0], -42); for (let i = g.length - 1; i >= 0; i--) s.lineTo(g[i][0], g[i][1]); s.closePath(); const G = new THREE.Group(), all = Object.values(L.rooms); for (const r of all) s.holes.push(new THREE.Path(r.map(p => new THREE.Vector2(p[0], p[1])).reverse()));
+  const g = L.ground, s = new THREE.Shape(); s.moveTo(g[0][0], -42); s.lineTo(g.at(-1)[0], -42); for (let i = g.length - 1; i >= 0; i--) s.lineTo(g[i][0], g[i][1] + .07); s.closePath(); const G = new THREE.Group(), all = Object.values(L.rooms); for (const r of all) s.holes.push(new THREE.Path(r.map(p => new THREE.Vector2(p[0], p[1])).reverse()));
   const u = { uEnc: ENC, uSky: { value: V3(.10, .13, .24) }, uTime: { value: 0 }, uGlow: { value: 1 } };
   const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: u, vertexShader: 'precision highp float; in vec3 position; in vec2 rim; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec3 vP; out vec2 vR; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vR = rim; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: GLSL + N3 + /* glsl */`in vec3 vP; in vec2 vR; layout(location=0) out vec4 o; uniform vec3 uSky; uniform float uGlow;
@@ -42,6 +42,10 @@ export function earth(L) {
       c *= exp(-max(d - 40., 0.) * .010); o = vec4(enc(c * (uSky * 2.2 + vec3(.085, .06, .04) * uGlow)), 1.); }` });
   // the stair is a crooked tunnel: earth behind it, so no sky shows round its edges
   { const q = L.rooms.stairs, up = q.slice(q.length / 2).reverse(), dn = q.slice(0, q.length / 2), sh = new THREE.Shape([...dn.map(p => new THREE.Vector2(p[0] + 2, p[1] - 4)), ...up.reverse().map(p => new THREE.Vector2(p[0] - 3, Math.min(p[1] + 8, 95.2 - Math.max(0, 24 - p[0]) * .12)))]), m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: 0x16141a })); m.position.z = -9; G.add(m); }
+  // under the shelter's floor, for when the hill is seen from above and the stair is dark
+  { const m = G.lid = new THREE.Mesh(new THREE.PlaneGeometry(17, 14), new THREE.MeshBasicMaterial({ color: 0x0b0a0c, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.set(24.5, 96.95, -6.9); m.visible = false; G.add(m); }
+  // marks the holes. A wall seen edge-on can beat the earth in front of it by a rounding error and show as a bright thread; this stops it
+  G.holes = new THREE.Scene(); for (const q of Object.values(L.rooms)) { const m = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(q.map(p => new THREE.Vector2(p[0], p[1])))), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, stencilWrite: true, stencilRef: 1, stencilZPass: THREE.ReplaceStencilOp })); m.position.z = .16; G.holes.add(m); }
   // before a room has arrived, its hole in the hill is only dark
   G.blind = {}; for (const [n, q] of Object.entries(L.rooms)) { const m = G.blind[n] = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(q.map(p => new THREE.Vector2(p[0], p[1])))), new THREE.MeshBasicMaterial({ color: 0x05060a })); m.position.z = .10; G.add(m); }
   const geo = new THREE.ShapeGeometry(s, 1); geo.setAttribute('rim', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2)); const face = new THREE.Mesh(geo, mat); face.position.z = .16; G.add(face);

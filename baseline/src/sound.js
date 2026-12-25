@@ -3,7 +3,7 @@ const S = (a, b) => a + Math.random() * (b - a);
 export class Sound {
   constructor() { this.on = false; this.mode = 'none'; }
   start() {
-    if (this.c) { this.c.resume(); return; } const c = this.c = new (window.AudioContext || window.webkitAudioContext)(); this.on = true; this.out = c.createGain(); this.out.gain.value = .85; const lim = c.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 6; this.out.connect(lim).connect(c.destination);
+    if (this.c) { this.c.resume(); return; } const c = this.c = new (window.AudioContext || window.webkitAudioContext)(); this.on = true; this.out = c.createGain(); this.out.gain.value = 1.6; const lim = c.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 6; this.out.connect(lim).connect(c.destination);
     const len = 3.6 * c.sampleRate, ir = c.createBuffer(2, len, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let y = 0; for (let i = 0; i < len; i++) { const t = i / len; y += ((Math.random() * 2 - 1) - y) * (.75 - .6 * t); d[i] = y * Math.pow(1 - t, 3.2); } } this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = .55; this.rev.connect(rg).connect(this.out);
     const n = c.createBuffer(1, 4 * c.sampleRate, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.noise = n;
     // the room: murmur is several voices' worth of filtered noise, each talking in its own rhythm
@@ -13,7 +13,7 @@ export class Sound {
     this.next = c.currentTime + .4; this.beat = 0; setInterval(() => this.play(), 120);
   }
   loop(rate) { const s = this.c.createBufferSource(); s.buffer = this.noise; s.loop = true; s.playbackRate.value = rate; s.start(0, Math.random() * 3); return s; }
-  mute(m) { if (this.c) this.out.gain.setTargetAtTime(m ? 0 : .85, this.c.currentTime, .1); }
+  mute(m) { if (this.c) this.out.gain.setTargetAtTime(m ? 0 : 1.6, this.c.currentTime, .1); }
   to(g, v, s = 1.2) { if (this.c) this[g].gain.setTargetAtTime(v, this.c.currentTime, s); }
   scene(o) { this.mode = o.music || 'none'; this.to('murmur', o.murmur || 0); this.to('wind', o.wind || 0); this.to('storm', o.storm || 0); }
   env(g, t, a, v, d) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
@@ -25,12 +25,12 @@ export class Sound {
     if (!M) { this.next = c.currentTime + .3; this.beat = 0; return; } while (this.next < c.currentTime + .35) { const b = this.beat++, q = M.ch[Math.floor(b / 6) % 4], f = n => M.root * 2 ** (n / 12), k = b % 3, t = this.next + S(0, .02); if (k === 0) this.note(f(q[0] - 12), t, M.v * .9, 3); else { this.note(f(q[1]), t, M.v * .34, 1.6); this.note(f(q[2]), t + .012, M.v * .30, 1.6); } if (Math.random() < M.p) { const penta = [0, 2, 4, 7, 9, 12], minor = [0, 3, 5, 7, 10, 12], sc = this.mode === 'gallery' ? minor : penta; this.deg = Math.max(0, Math.min(8, (this.deg ?? 3) + Math.round(S(-2.4, 2.4)))); const n = k === 0 && Math.random() < .6 ? q[Math.floor(S(0, 3))] % 12 : sc[this.deg % 6] + 12 * Math.floor(this.deg / 6); this.note(f(n + M.up), t + (Math.random() < .25 ? M.s / 2 : 0), M.v * S(.6, 1), 2.8, .9); } this.next += M.s; }
   }
   hiss(f, q, v, a, d, at = 0, type = 'bandpass', wet = 0) { if (!this.c) return; const c = this.c, t = c.currentTime + at, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; b.type = type; b.frequency.value = f; b.Q.value = q; this.env(g, t, a, v, d); s.connect(b).connect(g).connect(this.out); if (wet) g.connect(this.rev); s.start(t, Math.random() * 2, a + d + .1); }
-  tick() { this.hiss(3200, 6, .10, .001, .03); }
+  tick() { this.hiss(3200, 6, .30, .001, .03); }
   lever() { this.hiss(700, 3, .5, .002, .07); this.hiss(1900, 5, .3, .002, .10, .05); }
   pop() { if (!this.c) return; const c = this.c, t = c.currentTime; this.hiss(1200, 2, .9, .001, .06); for (const [f, v] of [[420, .22], [980, .12], [2350, .05]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .82, t + .5); this.env(g, t, .002, v, .55); o.connect(g); g.connect(this.out); g.connect(this.rev); o.start(t); o.stop(t + .7); } }
   cheer(v = 1) { if (!this.c) return; const c = this.c; this.hiss(900, .5, .55 * v, .35, 4.2, .05, 'bandpass', 1); this.hiss(1900, .7, .30 * v, .25, 3.2, .05, 'bandpass', 1); for (let i = 0; i < 46 * v; i++) { const t = c.currentTime + S(.05, 1.6), o = c.createOscillator(), g = c.createGain(), f = S(260, 900); o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * S(1.2, 1.9), t + .18); o.frequency.linearRampToValueAtTime(f * S(.8, 1.2), t + S(.5, 1.1)); this.env(g, t, .08, S(.008, .025) * v, S(.4, 1.2)); o.connect(g); g.connect(this.rev); g.connect(this.out); o.start(t); o.stop(t + 1.6); } for (let i = 0; i < 160 * v; i++) this.hiss(S(900, 2600), 1.2, S(.03, .10) * v, .001, .05, .2 + 3.4 * Math.random() ** 1.4); }
   pencil(s) { let t = 0; while (t < s) { const d = S(.05, .14); this.hiss(S(3400, 5200), 1.4, S(.035, .06), .02, d, t); t += d + S(.02, .09); } }
   flutter() { for (let i = 0; i < 26; i++) this.hiss(S(600, 1500), 1, S(.02, .06), .01, .05, i * .045 + S(0, .03), 'bandpass', 1); }
-  step(snow) { if (snow) { this.hiss(900, .7, .10, .03, .10); this.hiss(2600, .8, .05, .05, .09, .05); } else this.hiss(260, 1.2, .16, .003, .07, 0, 'lowpass', 1); }
-  card() { this.hiss(1500, .8, .06, .01, .08); }
+  step(snow) { if (snow) { this.hiss(900, .7, .16, .03, .10); this.hiss(2600, .8, .05, .05, .09, .05); } else this.hiss(260, 1.2, .40, .003, .07, 0, 'lowpass', 1); }
+  card() { this.hiss(1500, .8, .10, .01, .08); }
 }

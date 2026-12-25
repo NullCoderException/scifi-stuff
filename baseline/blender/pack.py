@@ -41,6 +41,10 @@ class Bytes:
             for b in range(width): p = ((v >> (8 * b)) & 255).astype(np.uint8); s.parts.append(p); s.n += len(p)
     def save(s, path):
         d = np.concatenate(s.parts); W = 2048 * 3; h = -(-len(d) // W); d = np.pad(d, (0, h * W - len(d))).reshape(h, 2048, 3); Image.fromarray(d).save(path, optimize=True); return os.path.getsize(path)
+def above(name, P):
+    """the stair's rough roof comes up through the snow at the top: leave those triangles out"""
+    if name != 'stairs': return np.zeros(len(P), bool)
+    from layout import ground; return P[..., 2].max(1) > np.vectorize(ground)(P[..., 0].mean(1)) - .15
 def geometry(Z, room, out, cell):
     B, meshes = Bytes(), {}; keys = sorted({k.split('_')[0] for k in Z.files}); lo = np.min([Z[k + '_co'].min(0) for k in keys], 0); q = 1 / 2048
     vs = {L: float(np.percentile(Z[f'V_L{L}'].max(1), 99.9)) + 1e-6 for L in room['layers'] if f'V_L{L}' in Z.files}
@@ -49,7 +53,7 @@ def geometry(Z, room, out, cell):
         if k + '_uv1' in Z.files: cols.append(np.round(np.clip(Z[k + '_uv1'], 0, 1) * 65535).astype(np.int64))
         for L in room['layers']:
             if f'{k}_L{L}' in Z.files: cols.append(np.round(np.clip(np.log2(np.maximum(Z[f'{k}_L{L}'] / vs[L], 1e-9)) / STOPS + 1, 0, 1) * 255).astype(np.int64))
-        A = np.concatenate(cols, 1); tri = Z[k + '_tri'].reshape(-1, 3); P = co[tri]; ok = np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1) > 1e-9; tri, P = tri[ok], P[ok]
+        A = np.concatenate(cols, 1); tri = Z[k + '_tri'].reshape(-1, 3); P = co[tri]; ok = (np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1) > 1e-9) & ~above(room['name'], P); tri, P = tri[ok], P[ok]
         c = np.floor(P.mean(1) / cell).astype(np.int64); c -= c.min(0); key = (c[:, 0] * 4096 + c[:, 1]) * 4096 + c[:, 2]; o = np.argsort(key, kind='stable'); tri, key = tri[o], key[o]
         h = A[tri.ravel()]; u, first, inv = np.unique(np.ascontiguousarray(h).view([('', h.dtype)] * h.shape[1]).ravel(), return_index=True, return_inverse=True); rank = np.argsort(np.argsort(first)); idx = rank[inv.ravel()]; V = h[np.sort(first)]
         edges = np.flatnonzero(np.diff(key, prepend=-1)); ch = []

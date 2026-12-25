@@ -47,11 +47,11 @@ in vec2 uv1; out vec2 vUv1;
 #ifdef VL
 in vec3 lit0, lit1, lit2; centroid out vec3 vLit0, vLit1, vLit2;
 #endif
-uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec4 uSway; uniform float uTime;
+uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec4 uSway; uniform float uTime, uCut;
 out vec3 vP, vN, vTint; out vec2 vUv; flat out int vMat;
 void main(){
   vec2 o = nor * 2. - 1.; vec3 n = vec3(o, 1. - abs(o.x) - abs(o.y)); if(n.z < 0.) n.xy = (1. - abs(n.yx)) * vec2(n.x >= 0. ? 1. : -1., n.y >= 0. ? 1. : -1.);
-  n = vec3(n.x, n.z, -n.y); vec4 w = modelMatrix * vec4(position, 1.);
+  n = vec3(n.x, n.z, -n.y); vec4 w = modelMatrix * vec4(position, 1.); w.z = min(w.z, uCut);       // nothing may stick out of the face of the hill
   vP = w.xyz; vN = mat3(modelMatrix) * n; vUv = uv; vTint = tint; vMat = int(mat + .5);
 #ifdef LM
   vUv1 = uv1;
