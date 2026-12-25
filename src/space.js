@@ -238,8 +238,17 @@ export function buildMail(q) {
           t+=dt; }
         float g=length(cross(uEye,rd)); col+=vec3(1.,.80,.58)*(.05/(g*g*.5+.06)+.10/(g+.8)*.25)*T; o=vec4(col*uFade,(1.-dot(T,vec3(.333)))*uFade); }` }));
   neb.quaternion.setFromEuler(new THREE.Euler(.62, .4, -.42));
-  neb.renderOrder = -1; neb.frustumCulled = false; L.scene.add(neb); L.nebula = neb; L.inhabited = inhabited;
-  L.update = (cam) => neb.material.uniforms.uEye.value.copy(cam.position).sub(neb.position).applyQuaternion(neb.quaternion.clone().invert());
+  neb.frustumCulled = false; L.nebula = neb; L.inhabited = inhabited;
+  // It is soft all over, so it is worked out at half size and laid in behind the stars.
+  const half = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }), only = new THREE.Scene(); only.add(neb);
+  const lay = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uFade: { value: 1 }, t: { value: half.texture } },
+    vertexShader: `varying vec2 vU; void main(){ vU=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`, fragmentShader: `varying vec2 vU; uniform sampler2D t; uniform float uFade; void main(){ gl_FragColor=texture2D(t,vU)*uFade; }` }));
+  lay.renderOrder = -1; lay.frustumCulled = false; L.scene.add(lay);
+  L.update = (cam, s, renderer) => {
+    neb.material.uniforms.uEye.value.copy(cam.position).sub(neb.position).applyQuaternion(neb.quaternion.clone().invert());
+    const to = renderer.getRenderTarget(), w = Math.ceil(to.width / 2), h = Math.ceil(to.height / 2); if (half.width !== w || half.height !== h) half.setSize(w, h);
+    renderer.setRenderTarget(half); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(only, cam); renderer.setClearColor(0x000000, 1); renderer.setRenderTarget(to);
+  };
   return L;
 }
 
@@ -264,8 +273,8 @@ export function buildGalaxy(renderer, q) {
   const U = 1000 * LY, L = layer({ name: 'galaxy', unit: U, near: 0.01, far: 5000, opacity: s => smooth(18.3, 20.4, s) ** 1.6 });
   const size = q > 0.7 ? 1536 : 1024, HALF = 58, opt = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter };
   const rt = new THREE.WebGLRenderTarget(size, size, opt), small = new THREE.WebGLRenderTarget(384, 384, { type: THREE.FloatType });
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: `varying vec2 vU; void main(){ vU=position.xy*${HALF}.; gl_Position=vec4(position.xy,0.,1.); }`, fragmentShader: `precision highp float; ${GALAXY} varying vec2 vU; void main(){ gl_FragColor=galaxy(vU); }` })); quad.frustumCulled = false;
-  const sc = new THREE.Scene(); sc.add(quad); const oc = new THREE.Camera(); for (const t of [rt, small]) { renderer.setRenderTarget(t); renderer.render(sc, oc); }
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, vertexShader: `varying vec2 vU; void main(){ vU=position.xy*${HALF}.; gl_Position=vec4(position.xy,0.,1.); }`, fragmentShader: `precision highp float; ${GALAXY} varying vec2 vU; void main(){ gl_FragColor=galaxy(vU); }` })); quad.frustumCulled = false;
+  const sc = new THREE.Scene(); sc.add(quad); const oc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); for (const t of [rt, small]) { renderer.setRenderTarget(t); renderer.render(sc, oc); }
   const px = new Float32Array(384 * 384 * 4); renderer.readRenderTargetPixels(small, 0, 0, 384, 384, px); renderer.setRenderTarget(null); small.dispose();
   const den = (x, z) => { const i = Math.floor((x / HALF * .5 + .5) * 384), j = Math.floor((z / HALF * .5 + .5) * 384); if (i < 0 || j < 0 || i > 383 || j > 383) return [0, 0, 0, 0]; const o = (j * 384 + i) * 4; return [px[o], px[o + 1], px[o + 2], px[o + 3]]; };
 

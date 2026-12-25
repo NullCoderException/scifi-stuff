@@ -67,7 +67,7 @@ void main(){
     under=gl_FrontFacing?0.:1.; under=dot(n,V)>0.?1.:0.;
     float tone=t.r*t.r; float mid=1.-abs(fract(vUv.y*2.)-.5)*2.; float lie=vnoise(vPos.xz*2.3+vPos.y*1.1+vSeed*50.)*.9+mid*.55+max(vN.y,0.)*.35+smoothstep(1.,3.5,lod)*.10+t.r*.35;
     snow=max(t.g,smoothstep(1.10,1.38,lie+.22*smoothstep(4.5,8.,vPos.y+1.35)))*(1.-under*.30); alb=mix(vec3(.040,.085,.060),vec3(.075,.105,.050),vSeed)*(.5+1.1*tone); alb=mix(alb,vec3(.80,.86,.95)*(.62+.38*t.r),mix(smoothstep(.25,.75,snow),clamp(snow,0.,1.)*.8+.1,smoothstep(1.,3.,lod))); n=normalize(n+vec3((vnoise(vUv*70.)-.5)*smoothstep(4.,2.,lod),.25,(vnoise(vUv*70.+9.)-.5)*smoothstep(4.,2.,lod))*.5); if(under>.5) n=normalize(n*vec3(1.,-.35,1.)); }
-  gl_FragDepth=log2(max(1e-6,1.+vW))*uLogF;
+  writeDepth(vW);
   float sh=dist<250.?shadow(vPos,normalize(vN+vec3(0.,.6,0.))*2.):1.; float ao=mix(.14,1.,vAo)*(1.-under*.35);
   vec3 amb=nightLight(alb,n,vPos,0.); vec3 col=amb*ao+(nightLight(alb,n,vPos,sh)-amb)*mix(.45,1.,vAo)+alb*lampLight(vPos,n)*(.4+.6*ao);
   float rim=pow(max(dot(V,ARCH_DIR),0.),3.); col+=ARCH_COL*alb*rim*(.35+.65*under)*.5*sh*vAo;       // light coming through
@@ -77,7 +77,13 @@ void main(){
 
 export const depthMaterial = () => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uSpray: map },
   vertexShader: `attribute vec2 aUv; varying vec2 vUv; void main(){ vUv=aUv; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }`,
-  fragmentShader: `varying vec2 vUv; uniform sampler2D uSpray; void main(){ if(vUv.x>-.5&&texture2D(uSpray,vUv).b<.45) discard; gl_FragColor=vec4(gl_FragCoord.z,0.,0.,1.); }` });
+  fragmentShader: `varying vec2 vUv; uniform sampler2D uSpray; void main(){ if(vUv.x>-.5&&texture2D(uSpray,vUv).b<.45) discard; 
+#ifdef USE_REVERSED_DEPTH_BUFFER
+    gl_FragColor=vec4(1.-gl_FragCoord.z,0.,0.,1.);
+#else
+    gl_FragColor=vec4(gl_FragCoord.z,0.,0.,1.);
+#endif
+  }` });
 
 /** spots: [{m: Matrix4, d: metres from the clearing}] */
 export function plant(spots, phone) {

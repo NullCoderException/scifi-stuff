@@ -24,7 +24,7 @@ const oilNow = () => mem.filledAt ? Math.max(0, 1 - (Date.now() - mem.filledAt) 
 const flameFor = oil => 0.30 + 0.70 * smooth(0.0, 0.35, oil);
 
 // ------------------------------------------------------------------ build
-let renderer, post, layers = [], house, near, ringGroup, sky, hood, ship, cube;
+let renderer, post, layers = [], house, near, ringGroup, ringOrder, sky, hood, ship, cube;
 const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 1000), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), rel = new THREE.Vector3();
 const st = { s: 1.36, v: 0, goal: 1.36, mode: 'title', t: 0, yaw: 0, pitch: 0, yawT: 0, pitchT: 0, black: 0, wave: -1, stop: 0, held: 0, asked: false, done: false, rush: 0, flame: 0.75, labels: 1 };
 G.uDpr = { value: 1 };
@@ -32,14 +32,15 @@ G.uDpr = { value: 1 };
 const pause = () => new Promise(r => STILL ? r() : setTimeout(r, 0));
 async function build() {
   const say = (t, k) => { $('loadword').textContent = t; $('loadbar').style.transform = `scaleX(${k})`; };
-  renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: STILL });
+  renderer = new THREE.WebGLRenderer({ reversedDepthBuffer: !Q.has('plaindepth'), canvas: $('view'), antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: STILL });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping; renderer.autoClear = false; renderer.sortObjects = true;
   post = new Post(renderer, phone ? 2 : 4);
   const tick = setInterval(() => say('Fetching the valley, the house and the ship', load.part * 0.4), 120);
   try { await Promise.all([loadTerrain(renderer), loadCabin(renderer), loadTrees(renderer), loadShip(), loadNebula()]); } finally { clearInterval(tick); }
   say('Building the valley', 0.4); await pause();
   const it = buildRing(phone ? 0.62 : Math.min(1, quality)); let r; while (!(r = it.next()).done) { say('Building the valley', 0.4 + r.value * 0.15); await pause(); }
-  near = new THREE.Scene(); ringGroup = r.value.mesh; ringGroup.renderOrder = -1; near.add(ringGroup);
+  near = new THREE.Scene(); ringGroup = r.value.mesh; ringOrder = r.value.order; ringGroup.renderOrder = .5;      // after the house and the trees, which hide a lot of it
+  near.add(ringGroup);
   say('Building the house', 0.56); await pause();
   house = buildHouse(quality); near.add(house.group); bakeShadow(renderer, house.casters);
   hood = buildNeighbours(); hood.points.renderOrder = 1; hood.spire.renderOrder = 0; near.add(hood.points, hood.spire); lookAround(renderer, near, [...house.veil, hood.points], G); sky = new THREE.Scene(); sky.add(buildSky());
@@ -75,7 +76,7 @@ function aim() {
 function drawLayer(L) {
   const o = L.opacity(st.s); if (o <= 0.002) return;
   if (L.infinite) cam.position.set(0, 0, 0); else cam.position.copy(rel.copy(pos).sub(L.origin).divideScalar(L.unit));
-  cam.near = L.near; cam.far = L.far; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); fade(L, o); L.update?.(cam, st.s); renderer.clearDepth(); renderer.render(L.scene, cam);
+  cam.near = L.near; cam.far = L.far; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); fade(L, o); L.update?.(cam, st.s, renderer); renderer.clearDepth(); renderer.render(L.scene, cam);
 }
 function draw() {
   aim(); G.uTime.value = st.t; G.uFlame.value = st.flame; G.uThought.value = st.wave; house.update();
@@ -88,7 +89,7 @@ function draw() {
   if (st.s < 5.6) { cam.position.copy(pos); cam.near = 0.1; cam.far = 10; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); renderer.render(sky, cam); }
   if (st.s < 12.6) {
     cam.position.copy(pos); cam.near = Math.max(0.02, d * 0.004); cam.far = 2.4e10 + d * 4; G.uLogF.value = 1 / Math.log2(cam.far + 1); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-    house.group.visible = st.s < 4.4; hood.points.visible = hood.spire.visible = st.s < 6.3; renderer.clearDepth(); renderer.render(near, cam);
+    house.group.visible = st.s < 4.4; hood.points.visible = hood.spire.visible = st.s < 6.3; ringOrder(pos); renderer.clearDepth(); renderer.render(near, cam);
   }
   drawLayer(sh);
   post.render({ exposure: curve(EXPOSURE, st.s) * (st.ex ?? 1), bloom: 0.075, time: st.t, rush: st.rush, black: st.black });
@@ -199,16 +200,21 @@ function hud(now) {
   $('where').textContent = st.s < .7 ? 'The lamp' : q.name; $('size').textContent = sayDistance(d) + ' from the lamp'; $('lag').textContent = `Light takes ${sayTime(d / C)}`;
   $('ruler').children[LANDMARKS.length + 1].style.top = rs(st.s) * 100 + '%'; const L = lightOut(), m = $('ruler').children[LANDMARKS.length + 2]; if (L > 1) { m.style.display = 'block'; m.style.top = rs(Math.min(S_MAX, Math.log10(L))) * 100 + '%'; m.title = 'Your light: ' + sayDistance(L) + ' out'; $('yours').textContent = 'Your light is ' + sayDistance(L) + ' out'; }
 }
-let last = 0, slow = 1 / 60, frames = 0, clean = 0, patience = 1.2, raised = -99, fellAt = 0;
+let last = 0, slow = 1 / 60, frames = 0, clean = 0, raised = -99, before = 1, lid = 1, lidAt = 0, lidS = 0;
 function loop(now) {
   requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (raw <= 0) return; step(Math.min(raw, 0.05)); draw(); hud(now);
   // stay smooth: trade pixels for frames
-  // A 60 Hz screen never shows a frame sooner than 16.7 ms, so keeping up counts as room to spare. A raise that fails makes the next one wait longer.
+  // A 60 Hz screen never shows a frame sooner than 16.7 ms, so keeping up counts as room to spare. When a raise turns out to
+  // be too much, go straight back and hold there until the view has changed, so a still picture never pulses.
   const now_s = now / 1000; frames++; slow = lerp(slow, Math.min(raw, 0.05), 0.07);
-  if (Math.abs(st.s - fellAt) > 0.9) patience = Math.min(patience, 1.2);
-  if (frames > 30 && slow > 0.0225 && scale > 0.45) { if (now_s - raised < 4) patience = Math.min(24, patience * 2.5); scale = Math.max(0.45, scale * (slow > 0.030 ? 0.78 : 0.88)); fellAt = st.s; frames = 0; clean = 0; slow = 1 / 60; resize(); }
-  else if (slow < 0.0178) { clean += raw; if (clean > patience && scale < 1) { scale = Math.min(1, scale * 1.13); raised = now_s; frames = 0; clean = 0; resize(); } }
-  else clean = 0;
+  if (Math.abs(st.s - lidS) > 0.6 || now_s - lidAt > 25) lid = 1;
+  const moving = Math.abs(st.v) > 0.04;
+  if (frames > 30 && slow > 0.0225 && scale > 0.45) {
+    if (now_s - raised < 4) { scale = lid = before; lidAt = now_s; lidS = st.s; raised = -99; } else scale = Math.max(0.45, scale * (slow > 0.030 ? 0.78 : 0.88));
+    frames = 0; clean = 0; slow = 1 / 60; resize();
+  } else if (slow < 0.0178) {
+    clean += raw; if (clean > (moving ? 0.9 : 1.6) && scale < lid - 0.005) { before = scale; scale = Math.min(lid, scale * (moving ? 1.12 : 1.04)); raised = now_s; frames = 0; clean = 0; resize(); }
+  } else clean = 0;
 }
 
 // ------------------------------------------------------------------ hands

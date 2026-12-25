@@ -70,7 +70,13 @@ float shadow(vec3 p,vec3 n){
   vec2 e=smoothstep(vec2(.5),vec2(.42),abs(c.xy-.5));
   return mix(1.,k/8.,e.x*e.y);
 }
+// Reversed float depth keeps its precision from the lamp to the far side of the ring, and lets the GPU skip hidden pixels.
+// Browsers that can't do it get logarithmic depth, written by hand, which looks the same but shades everything.
+#ifdef USE_REVERSED_DEPTH_BUFFER
+#define writeDepth(w)
+#else
 void writeDepth(float w){ gl_FragDepth=log2(max(1e-6,1.+w))*uLogF; }
+#endif
 #endif
 vec3 nightLight(vec3 alb,vec3 n,vec3 p,float sh){
   float back=max(dot(n,normalize(ARCH_DIR)),0.);

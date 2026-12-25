@@ -234,10 +234,17 @@ export function bakeShadow(renderer, casters) {
   const scene = new THREE.Scene(), parent = casters.parent;
   scene.add(casters); const over = new THREE.ShaderMaterial({ side: THREE.DoubleSide,
     vertexShader: `void main(){ vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\n p=instanceMatrix*p;\n#endif\n gl_Position=projectionMatrix*modelViewMatrix*p; }`,
-    fragmentShader: `void main(){ gl_FragColor=vec4(gl_FragCoord.z,0.,0.,1.); }` });
+    fragmentShader: `void main(){
+#ifdef USE_REVERSED_DEPTH_BUFFER
+ gl_FragColor=vec4(1.-gl_FragCoord.z,0.,0.,1.);
+#else
+ gl_FragColor=vec4(gl_FragCoord.z,0.,0.,1.);
+#endif
+ }` });
   const own = []; casters.traverse(o => { if (o.isMesh) { own.push([o, o.material]); o.material = o.userData.depth || over; } });
   renderer.setRenderTarget(rt); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null);
   own.forEach(([o, m]) => { o.material = m; }); parent.add(casters);
   G.uShadowMap.value = rt.texture;
-  G.uShadowMat.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+  const plain = new THREE.OrthographicCamera(-size, size, size, -size, 1, 420);      // rendering may have reversed the depth in cam's own matrix
+  G.uShadowMat.value.multiplyMatrices(plain.projectionMatrix, cam.matrixWorldInverse);
 }

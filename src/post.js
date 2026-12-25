@@ -3,9 +3,9 @@ import * as THREE from 'three';
 const VS = `varying vec2 vU; void main(){ vU=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`;
 export class Post {
   constructor(renderer, samples) {
-    this.r = renderer; this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.sc = new THREE.Scene(); this.sc.add(this.quad); this.cam = new THREE.Camera();
+    this.r = renderer; this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.sc = new THREE.Scene(); this.sc.add(this.quad); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const o = { type: THREE.HalfFloatType, depthBuffer: false };
-    this.main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples }); this.mips = [...Array(7)].map(() => new THREE.WebGLRenderTarget(4, 4, o)); this.ups = [...Array(6)].map(() => new THREE.WebGLRenderTarget(4, 4, o));
+    this.main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, resolveDepthBuffer: false, depthTexture: renderer.capabilities.reversedDepthBuffer ? new THREE.DepthTexture(4, 4, THREE.FloatType) : null }); this.mips = [...Array(7)].map(() => new THREE.WebGLRenderTarget(4, 4, o)); this.ups = [...Array(6)].map(() => new THREE.WebGLRenderTarget(4, 4, o));
     const mk = (fs, u) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: `precision highp float; varying vec2 vU; ${fs}`, uniforms: u, depthTest: false, depthWrite: false });
     this.down = mk(`uniform sampler2D t; uniform vec2 px; uniform float first; vec3 s(vec2 o){ vec3 c=texture2D(t,vU+o*px).rgb; c=min(c,vec3(60.)); return first>.5?c/(1.+max(c.r,max(c.g,c.b))*.06):c; }
       void main(){ vec3 c=s(vec2(0.))*.125+(s(vec2(-1,-1))+s(vec2(1,-1))+s(vec2(-1,1))+s(vec2(1,1)))*.125+(s(vec2(-2,0))+s(vec2(2,0))+s(vec2(0,2))+s(vec2(0,-2)))*.0625+(s(vec2(-2,-2))+s(vec2(2,-2))+s(vec2(-2,2))+s(vec2(2,2)))*.03125; if(!(c.r+c.g+c.b<1e6)) c=vec3(0.); gl_FragColor=vec4(c,1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });

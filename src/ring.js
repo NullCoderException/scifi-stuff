@@ -103,12 +103,22 @@ ${AIR}
 centroid varying vec3 vPos,vN,vUp; centroid varying vec4 vP; centroid varying float vW;
 
 uniform sampler2D uRelief,uCover,uLandB,uLandM,uLandC,uLifeB,uLifeM,uLifeC; uniform float uSpan; uniform vec3 uSpans;
+// The ground is made of dozens of layers of noise, so here the four corners of a cell come from one lookup (see buildHash)
+// instead of four hashes. Same numbers around home; past 256 cells they repeat.
+uniform highp sampler2D uHash;
+vec4 corners(vec2 i){ return texelFetch(uHash,ivec2(i)&255,0); }
+float tnoise(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); vec4 c=corners(i); vec2 m=mix(c.xz,c.yw,f.x); return mix(m.x,m.y,f.y); }
+vec3 tnoised(vec2 p){ vec2 i=floor(p),f=p-i; vec2 u=f*f*(3.-2.*f), du=6.*f*(1.-f); vec4 c=corners(i);
+  float k1=c.y-c.x,k2=c.z-c.x,k3=c.x-c.y-c.z+c.w;
+  return vec3(c.x+k1*u.x+k2*u.y+k3*u.x*u.y, du*vec2(k1+k3*u.y,k2+k3*u.x))*2.-vec3(1,0,0); }
+#define vnoise tnoise
+#define noised tnoised
 vec2 slopeOf(vec2 e){ e=e*2.-1.; return sign(e)*e*e*1.5; }
 float shoreOf(float e){ e=e*2.-1.; return sign(e)*e*e*48.; }       // map pixels to the water's edge
 // Fractal noise with cells between top (metres) and the pixel footprint: value, gradient.
-vec3 windowed(vec2 p,float top,float foot,float rough){
+vec3 windowed(vec2 p,float top,float foot,float rough,int most){
   float k=log2(top),j0=floor(k),f=k-j0; vec3 s=vec3(0.);
-  for(int i=0;i<8;i++){
+  for(int i=0;i<most;i++){
     float j=j0+1.-float(i), c=exp2(j); if(c<foot*1.4) break;
     float w=(i==0?f:1.)*smoothstep(foot*1.4,foot*4.,c);
     vec3 n=noised(p/c+vec2(j*7.31,-j*3.17));
@@ -116,6 +126,7 @@ vec3 windowed(vec2 p,float top,float foot,float rough){
   }
   return s;
 }
+vec3 windowed(vec2 p,float top,float foot,float rough){ return windowed(p,top,foot,rough,8); }
 // Arch as seen in the lake: ray against the inside of the ring, from the bottom.
 vec3 archSky(vec3 d){
   vec3 sky=airGlow(d);
@@ -128,8 +139,10 @@ vec3 archSky(vec3 d){
   return mix(sky,mix(vec3(.012,.018,.035),vec3(.62,.82,1.05)*tex,day),band*exp(-.16/max(d.y,.035)));
 }
 void chart(sampler2D A,sampler2D B,vec2 p,float span,float n,float k,inout vec2 sg,inout float wm,inout vec3 Li,inout float gw){
-  vec2 u=p/span+.5; vec3 a=texture2D(A,u).rgb,b=texture2D(B,u).rgb; float px=span/n, ed=(vnoise(p/px*.8)+vnoise(p/px*2.3)*.5+vnoise(p/px*6.9)*.25-.87)*1.6;
-  sg+=k*slopeOf(a.xy); wm+=k*(shoreOf(a.z)+ed); Li+=k*b; gw+=k; }
+  vec2 u=p/span+.5; vec3 a=texture2D(A,u).rgb,b=texture2D(B,u).rgb; float px=span/n, sh=shoreOf(a.z), ed=0., nr=smoothstep(6.,3.,abs(sh));
+  if(nr>0.) ed=nr*(vnoise(p/px*.8)+vnoise(p/px*2.3)*.5+vnoise(p/px*6.9)*.25-.87)*1.6;      // ragged only where there is an edge
+ 
+  sg+=k*slopeOf(a.xy); wm+=k*(sh+ed); Li+=k*b; gw+=k; }
 float footprints(vec2 p,out vec2 g){
   g=vec2(0.); float u=-p.x-.75; if(u<0.||u>48.) return 0.;
   float best=0.;
@@ -181,16 +194,19 @@ void main(){
   float ao=mix(1.,rel.z,grown), castLit=mix(1.,cov.x,grown);
   float top=min(.15*max(abs(p.x),abs(p.y)),exp2(25.));
   float j0=log2(max(top,1.));
-  vec2 bend=(vec2(vnoise(p/1.1e7),vnoise(p/1.1e7+31.))-.5)*1.1e7*smoothstep(2e6,2e7,r)+(vec2(vnoise(p/1.7e6),vnoise(p/1.7e6+31.))-.5)*1.5e6*smoothstep(4e5,4e6,r);
-  vec3 cont=windowed(p+bend,max(top,4096.),foot,.44);
-  float amp=.21*exp2((min(j0,25.)-25.)*.62)*9000.*2.;
-  float w=mix(vP.w+cont.x*amp, vP.w+(vnoise(p/40.)+vnoise(p/9.)-1.)*3., local);
   // mapped country, dissolving into the unmapped
   float mm=max(abs(p.x),abs(p.y)), kc=1.-smoothstep(1.9e7,2.7e7,mm+(vnoise(p/2.6e6)-.5)*5e6), km=1.-smoothstep(2.5e6,3.35e6,mm+(vnoise(p/4e5)-.5)*6e5), kb=1.-smoothstep(3.6e5,4.7e5,mm+(vnoise(p/6e4)-.5)*8e4); km*=1.-kb; kc*=1.-kb; kc=min(kc,1.-km);
   vec3 Li=vec3(0.); float wm=0.; vec2 sg=vec2(0.); float gw=0.;
   if(kc>0.) chart(uLandC,uLifeC,p,uSpans.z,4096.,kc,sg,wm,Li,gw);
   if(km>0.) chart(uLandM,uLifeM,p,uSpans.y,2048.,km,sg,wm,Li,gw);
   if(kb>0.) chart(uLandB,uLifeB,p,uSpans.x,2048.,kb,sg,wm,Li,gw);
+  float bare=1.-gw*(1.-local), w=0.;      // how much of the shoreline is still down to noise
+  if(local>=1.) w=vP.w+(vnoise(p/40.)+vnoise(p/9.)-1.)*3.;
+  else if(bare>.001){
+    vec2 bend=vec2(0.); if(r>2e6) bend+=(vec2(vnoise(p/1.1e7),vnoise(p/1.1e7+31.))-.5)*1.1e7*smoothstep(2e6,2e7,r); if(r>4e5) bend+=(vec2(vnoise(p/1.7e6),vnoise(p/1.7e6+31.))-.5)*1.5e6*smoothstep(4e5,4e6,r);
+    float amp=.21*exp2((min(j0,25.)-25.)*.62)*9000.*2.;
+    w=mix(vP.w+windowed(p+bend,max(top,4096.),foot,.44).x*amp, vP.w+(vnoise(p/40.)+vnoise(p/9.)-1.)*3., local);
+  }
   if(gw>0.) w=mix(w,wm/gw*60.,gw*(1.-local));
   float land=smoothstep(-1.,1.,w/max(fwidth(w),1e-3));
   float rim=smoothstep(HW*.992,HW*.9945,abs(p.y));
@@ -205,7 +221,7 @@ void main(){
   float sparkle=0.;
 
   // --- colour
-  vec3 biome=windowed(p*.77+91.,clamp(top*2.,3e4,3e7),foot,.5);
+  vec3 biome=windowed(p*.77+91.,clamp(top*2.,3e4,3e7),foot,.5,r<2e5?4:7);
   float dry=smoothstep(-.35,.55,biome.x), cold=smoothstep(.60,1.10,abs(p.y)/HW+biome.x*.22);
   dry=mix(dry,smoothstep(.15,.85,Li.g/max(gw,1e-3)),gw*(1.-local));
   float winter=max(1.-smoothstep(2e5,3.5e6,r+biome.x*9e5),cold*.9);
@@ -221,9 +237,9 @@ void main(){
   else rock*=1.-grown;
   vec3 stone=mix(vec3(.075,.078,.090),vec3(.140,.125,.118),smoothstep(-.3,.5,biome.x+det.x*.5))*(1.+.35*sin(vP.z*.021+det.x*5.+biome.x*9.))*(1.25+bed*.9);
   vec3 winterCol=mix(snow*mix(1.,.86,grown*cov.z),stone,rock);
-  float forest=smoothstep(.02,.30,vnoise(p/310.)*.8+vnoise(p/77.)*.45+vnoise(p/23.)*.3-.70)*smoothstep(120.,420.,r)*(1.-smoothstep(500.,1500.,vP.z+det.x*160.))*(1.-rock);
+  float forest=0.; if(r>120.&&r<2e5&&foot<60.){ forest=smoothstep(.02,.30,vnoise(p/310.)*.8+vnoise(p/77.)*.45+vnoise(p/23.)*.3-.70)*smoothstep(120.,420.,r)*(1.-smoothstep(500.,1500.,vP.z+det.x*160.))*(1.-rock);
   forest*=(1.-smoothstep(3e4,2e5,r))*(1.-smoothstep(12.,60.,foot));
-  winterCol=mix(winterCol,vec3(.028,.043,.050)*(1.+.8*vnoise(p/9.))+snow*.16*smoothstep(.45,.8,vnoise(p/6.+4.)),forest*.86);
+  winterCol=mix(winterCol,vec3(.028,.043,.050)*(1.+.8*vnoise(p/9.))+snow*.16*smoothstep(.45,.8,vnoise(p/6.+4.)),forest*.86); }
   vec3 alb=mix(veg,winterCol,winter);
   alb*=1.+det.x*.16;
 
@@ -254,7 +270,7 @@ void main(){
     // mountains reflected: anything low, away from the open end of the valley
     float ridge=.085+.05*vnoise(vec2(atan(rr.z,rr.x)*9.,2.)); float open=smoothstep(.10,.34,abs(atan(rr.z,rr.x)));
     sky=mix(sky,vec3(.010,.018,.034),(1.-smoothstep(ridge*.75,ridge,rr.y))*open*local);
-    float glaze=smoothstep(.45,.75,fbm(wp/230.))*.55+.05;             // snow lying on the ice
+    float glaze=frz>0.?smoothstep(.45,.75,fbm(wp/230.))*.55+.05:0.;             // snow lying on the ice
     vec3 ice=mix(vec3(.006,.013,.020)+sky*mix(fres,1.,.12),snow*vec3(.07,.11,.18),glaze*(1.-fres*.7));
     vec3 deep=mix(vec3(.010,.055,.130),vec3(.035,.200,.230),smoothstep(-700.,0.,w)); deep*=mix(.45,1.,day);
     float gl=pow(max(dot(normalize(reflect(V,vUp)),uSun),0.),120.)*day;
@@ -262,22 +278,23 @@ void main(){
     col=mix(mix(sea,ice,frz),col,land);
   }
   // --- people: webs of light at every size, on the night side
-  if(r>6e3){
+  float lamps=(1.-day)*smoothstep(3.0,5.2,uS+1.2*smoothstep(1e4,1e5,r));
+  if(r>6e3&&lamps>0.){
     // towns as separate points, gathered along coasts and valleys, never as drawn lines
     float web=0.; float k=max(log2(foot*6.),7.),kf=floor(k),ff=k-kf;
     for(int i=0;i<5;i++){ float jj=kf+float(i),c=exp2(jj); if(c>2e6) break; float ww=i==0?1.-ff:(i==4?ff:1.);
       vec2 q=p/c+mod(jj,7.)*13.7,id=floor(q); vec2 pt=.08+.84*hash22(id+jj); float hs=hash12(id*1.7+jj*3.1);
-      float dens=smoothstep(.60,.92,vnoise(id/19.+5.))*.75+smoothstep(.07,.0,abs(vnoise(id/13.+jj)-.5))*smoothstep(.45,.80,vnoise(id/41.+2.))*.60+.006;
+      float dens=0.; if(gw*(1.-local)<.999) dens=smoothstep(.60,.92,vnoise(id/19.+5.))*.75+smoothstep(.07,.0,abs(vnoise(id/13.+jj)-.5))*smoothstep(.45,.80,vnoise(id/41.+2.))*.60+.006;
       dens=mix(dens,Li.r*Li.r*.95+.002,gw*(1.-local));
       vec2 e=q-id-pt; float on=step(1.-dens*.80,hs), px=c/foot, rad=.80+.75*pow(fract(hs*17.),3.); web+=ww*on*exp(-dot(e,e)*px*px/(rad*rad))*(.5+2.2*pow(fract(hs*91.),3.)); }
     web*=1.7*mix(1.-smoothstep(.02,.10,steep),1.,gw); web+=gw*(1.-local)*pow(Li.r,2.6)*.85*(.55+.9*vnoise(p/max(foot*2.2,300.))); web+=.22*pow(smoothstep(.45,.95,vnoise(p/max(foot*95.,2e4)+5.)),2.)*vnoise(p/max(foot*9.,2e3));
     float up=mix(land,1.,.05)*(1.-rim)*smoothstep(6e3,4e4,r);
-    web+=smoothstep(4e4,6e5,foot)*(.035+2.6*pow(vnoise(p/1.5e7+3.),2.)*pow(vnoise(p/2.6e6+8.),3.)*(.4+1.2*vnoise(p/6e5)));
+    if(foot>4e4) web+=smoothstep(4e4,6e5,foot)*(.035+2.6*pow(vnoise(p/1.5e7+3.),2.)*pow(vnoise(p/2.6e6+8.),3.)*(.4+1.2*vnoise(p/6e5)));
     vec3 lc=mix(vec3(1.,.55,.20),vec3(.75,.90,1.),smoothstep(.55,.85,vnoise(p/2.3e6)));
     float pulse=0.;
     float wx=abs(p.x)/(3.14159*R)-uThought; pulse=exp(-pow(wx*16.,2.))*step(0.,uThought);
-    col+=lc*web*up*(1.-day)*(.42+pulse*3.5)*smoothstep(3.0,5.2,uS+1.2*smoothstep(1e4,1e5,r));
-    col+=vec3(1.,.72,.40)*pulse*.05*(1.-rim);
+    col+=lc*web*up*(.42+pulse*3.5)*lamps;
+    col+=vec3(1.,.72,.40)*pulse*.05*(1.-rim)*min(1.,lamps*4.);
   }
   // --- rim wall
   if(rim>0.){ float seg=.75+.25*step(.5,fract(p.x/9e6)); vec3 wall=vec3(.42,.45,.50)*seg*(sunCol*max(ndS*.5+.35,0.)*day+.012);
@@ -285,7 +302,7 @@ void main(){
 
   // --- clouds, once we are above them
   float cv=smoothstep(4.55,5.8,log2(max(camH,1.))*.30103+smoothstep(2e5,3e6,dist)*2.); cv=max(cv,smoothstep(4e5,4e7,dist))*(1.-rim);
-  if(cv>0.){
+  if(cv>0.&&dist*.6+r*.4>6e4){
     vec3 cp=vec3(vPos.xy-vec2(0.,R),vPos.z);
     vec2 wq=p/9e6; vec2 warp=vec2(vnoise(wq+3.),vnoise(wq+17.))-.5;
     vec2 cq=p+warp*9e6;
@@ -309,6 +326,15 @@ void main(){
   gl_FragColor=vec4(max(col,0.),1.);
 }`;
 
+/** hash12 from noise.js at every cell corner: (x,y), (x+1,y), (x,y+1), (x+1,y+1) */
+function buildHash() {
+  const N = 256, fr = v => v - Math.floor(v), px = new Uint16Array(N * N * 4), at = (v, lo) => ((v - lo) & 255) + lo;      // exact over the cells the widest layers use, which start off-centre
+ 
+  const hash = (x, y) => { x = at(x, -56); y = at(y, -176); let a = fr(x * .1031), b = fr(y * .1031), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([i, j], k) => { px[(y * N + x) * 4 + k] = THREE.DataUtils.toHalfFloat(hash(x + i, y + j)); });
+  const t = new THREE.DataTexture(px, N, N, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
+}
+
 export function* buildRing(quality) {
   const xs = axis(HALF, quality), zs = axis(HW, quality);
   const nx = xs.length, nz = zs.length;
@@ -328,7 +354,7 @@ export function* buildRing(quality) {
   }
   yield 0.95;
   const pA = new THREE.BufferAttribute(aP, 4), sA = new THREE.BufferAttribute(aS, 2);
-  const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...share(...AIR_UNIFORMS), uRelief: T.relief, uCover: T.cover, uLandB: N.landB, uLandM: N.landM, uLandC: N.landC, uLifeB: N.lifeB, uLifeM: N.lifeM, uLifeC: N.lifeC, uSpans: N.spans, uSpan: { value: T.span } }, side: THREE.DoubleSide });
+  const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...share(...AIR_UNIFORMS), uHash: { value: buildHash() }, uRelief: T.relief, uCover: T.cover, uLandB: N.landB, uLandM: N.landM, uLandC: N.landC, uLifeB: N.lifeB, uLifeM: N.lifeM, uLifeC: N.lifeC, uSpans: N.spans, uSpan: { value: T.span } }, side: THREE.DoubleSide });
   // The grid is a cross of fine rows, so far from both axes its cells are long and thin. Merge vertices, in steps of
   // two, until a cell is about as big as its distance from the lamp calls for. Every tile merges alike, so nothing cracks.
   const BLOCK = 32, to = new Uint32Array(nx * nz), near = (v, i, n) => { const a = v[i], b = v[Math.min(n - 1, i + BLOCK)]; return a <= 0 && b >= 0 ? 0 : Math.min(Math.abs(a), Math.abs(b)); };
@@ -355,7 +381,9 @@ export function* buildRing(quality) {
     const g = new THREE.BufferGeometry(); g.setAttribute('aP', pA); g.setAttribute('aSlope', sA); g.setIndex(new THREE.BufferAttribute(idx.slice(0, k), 1));
     g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius = g.boundingSphere.radius * 1.03 + 2; mesh.add(new THREE.Mesh(g, m));
   }
-  return { mesh, vertices: nx * nz };
+  // nearest tiles first, so that a hillside hides what is behind it before that is shaded
+  const order = eye => { for (const c of mesh.children) { const b = c.geometry.boundingSphere; c.renderOrder = Math.max(0, b.center.distanceTo(eye) - b.radius); } };
+  return { mesh, order, vertices: nx * nz };
 }
 
 /** Sky: the air itself, laid over all of space while we are inside it. */
@@ -414,7 +442,11 @@ export function buildNeighbours() {
         float d=length(v.xyz), px=aPar.x/(d*uPix); float s=max(px*3.,2.4*uRes);
         float hc=uCam.y+1.35; float T=exp(-airDepth(hc,p.y,d,1.,1.)*.8);
         vC=aCol*T*min(1.,.25+px*px*.5)*(k==0.?1.7+.4*sin(uTime*(.4+f)+f*60.):1.1)*(1.-smoothstep(k==4.?3.9:5.0,k==4.?4.7:5.9,uS));
-        gl_PointSize=min(s,64.); if(uS>6.) gl_Position=vec4(2.,2.,2.,1.); }`,
+        gl_PointSize=min(s,64.);
+#ifdef USE_REVERSED_DEPTH_BUFFER
+        gl_Position.z*=1.005;
+#endif
+        if(uS>6.) gl_Position=vec4(2.,2.,2.,1.); }`,
     fragmentShader: `${AIR} varying vec3 vC; varying float vW; void main(){ float r=length(gl_PointCoord-.5)*2.; float a=exp(-r*r*5.)+.5*exp(-r*r*40.);
         writeDepth(vW*.995); gl_FragColor=vec4(vC*a*(1.-smoothstep(.8,1.,r)),1.); }`,
     blending: THREE.AdditiveBlending, depthWrite: false, transparent: true,

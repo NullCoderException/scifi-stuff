@@ -56,3 +56,9 @@ three.js (MIT) is vendored in `vendor/`.
 - `tools/popup.py storybook/paper.json` cuts the paper. It needs `shapely`.
 - `storybook/src/book.js` folds it. Each pop-up is a V-fold solved for the angle of the pages, so it opens and shuts the way card does.
 - `storybook/vendor` is a link to `vendor/`.
+
+## Speed
+
+Near the house the scene spans from two centimetres to the far side of the ring, so depth is kept as a reversed 32-bit float (`EXT_clip_control`). Without that extension it falls back to a logarithmic depth written in the shader, which looks the same but is several times slower, because the GPU can no longer skip hidden pixels. Add `?plaindepth` to the address to test the fallback.
+
+The ground's noise comes from a lookup table (`buildHash` in `src/ring.js`), and the nebula is drawn at half size. `loop` in `src/main.js` lowers the canvas size when frames run late and raises it again when there is room.
