@@ -5,15 +5,15 @@ import { SUN_POS, HOLE_POS, HOLE_RS, HOLE_AXIS, RING_R, RING_W, AU, LY } from '.
 
 /** Places to stop on the way out. `word` is the piece of the thought that has arrived by then. */
 export const STOPS = [
-  { s: 1.36, id: 'house', name: 'The house', text: 'I lived here when I was still small enough to live somewhere.', hold: 7.5 },
-  { s: 2.78, id: 'valley', name: 'The valley', text: 'There were four hundred neighbours. Some of them had wings. We borrowed each other’s ladders anyway.', hold: 8 },
-  { s: 7.35, id: 'ship', name: 'Above the valley', text: 'It was a good place to be from. People were always stopping to look.', hold: 7.5 },
-  { s: 9.554, id: 'ring', name: 'The ring', text: 'When one body wasn’t enough I took another, and then a few thousand. We still met for dinner. It took twelve seconds to pass the salt.', hold: 9.5, word: 'did' },
-  { s: 11.72, id: 'swarm', name: 'The swarm', text: 'Then I moved into the light itself. Nine hundred billion people live around this star. On a busy day a third of them are me.', hold: 9, word: 'I' },
-  { s: 13.566, id: 'hole', name: 'The archive', text: 'What I couldn’t stand to lose, I wrote around the edge of a black hole, where time runs slowest.', hold: 9, word: 'leave' },
-  { s: 15.7, id: 'empty', name: 'Nothing', text: 'This part is empty. I’ve kept it that way. Everyone should have some.', hold: 6.5, word: 'the' },
-  { s: 17.55, id: 'mail', name: 'Between the stars', text: 'Out here I am mostly post. A joke takes eleven years to land. You learn to tell better jokes.', hold: 9, word: 'light' },
-  { s: 21.02, id: 'galaxy', name: 'All of me', text: 'And this is everyone I am. Light needs a hundred thousand years to get across, so I’ve had time for exactly one thought.', hold: 11 },
+  { s: 1.36, id: 'house', name: 'The house', text: 'This was my house. I slept at the back and kept a lamp in the front window.', hold: 7.5 },
+  { s: 2.78, id: 'valley', name: 'The valley', text: 'Four hundred of us lived along the lake. The Oakes had wings by then, and in winter they carried the post.', hold: 8 },
+  { s: 7.35, id: 'ship', name: 'Above the valley', text: 'In summer the big ships came in low over the valley. My mother used to make us go outside and wave.', hold: 7.5 },
+  { s: 9.554, id: 'ring', name: 'The ring', text: 'I took a second body at nineteen and had a few thousand by the time I was sixty. Dinner with the far side of the ring ran twelve seconds behind.', hold: 9.5, word: 'did' },
+  { s: 11.72, id: 'swarm', name: 'The swarm', text: 'Most people around this star don’t have bodies. They live in the plates, nine hundred billion of them, and run on sunlight. I moved in the year the house turned a thousand.', hold: 9, word: 'I' },
+  { s: 13.566, id: 'hole', name: 'The archive', text: 'Plates wear out, so anything we mean to keep goes to the archive. It is written into the disc around a black hole, a month’s travel from home.', hold: 9, word: 'leave' },
+  { s: 15.7, id: 'empty', name: 'Open space', text: 'Past the archive there is nothing for five light years. The first time I crossed it I stayed awake, and read most of the way.', hold: 6.5, word: 'the' },
+  { s: 17.55, id: 'mail', name: 'Between the stars', text: 'By then I was living around so many stars that I had to write to myself. News of my sister’s wedding took eleven years to reach me.', hold: 9, word: 'light' },
+  { s: 21.02, id: 'galaxy', name: 'The galaxy', text: 'This is as far as I went. Light needs a hundred thousand years to cross it, and a thought can’t go any faster. I have finished one since I got this big.', hold: 11 },
 ];
 
 /** nine days of oil, a hundred thousand years */
@@ -25,33 +25,33 @@ const ringAt = (deg, z = 0) => { const a = deg * Math.PI / 180; return [RING_R *
 const P = (...a) => place(...a).toArray();
 const plus = (v, k, d) => [v.x + d.x * k, v.y + d.y * k, v.z + d.z * k];
 
-/** People, mostly. [visible from, to, where, name, what they'd say] */
+/** People, mostly. [visible from, to, where, name, what it says] */
 export const VOICES = () => [
-  [0.9, 1.75, [-5.2, -1.3, 2.75], 'Footprints', 'Fresh. Up to the door, and back again.'],
-  [0.9, 1.75, [1.1, 1.0, 3.45], 'A ladder', 'Ferrin’s. It’s been here a while.'],
-  [2.2, 3.7, ground(1500, -330, 20), 'Ferrin Oake, neighbour', 'Became a flock of geese for the winter. Back in spring, probably.'],
-  [2.2, 3.7, ground(3100, 60, 4), 'The lake', 'Has voted eleven years running to stay frozen.'],
-  [2.2, 4.4, [14500, 2300, -1900], 'The spire at Low Haven', 'Three hundred kilometres, straight up. The lift has a library in it, and people miss their floor on purpose.'],
-  [2.2, 3.7, ground(5200, 420, 60), 'House forty-one', 'Two sisters, one of whom is the house.'],
-  [6.7, 8.1, P(7.35, 0.24, 0.36, 0.24), 'Perfectly Good Explanation', 'A ship. Three thousand kilometres long, eleven billion aboard. It only stopped to look at the geese.'],
-  [6.3, 8.2, P(7.35, -0.42, -0.42, 1.0), 'The Quiet Sea', 'One person. It took her nine hundred years to learn to be tidal.'],
-  [6.3, 8.2, P(7.35, 0.52, -0.45, 1.1), 'Ombrel, a city', 'Nobody is allowed to live here twice. It’s a rule, and also a compliment.'],
-  [9.0, 10.3, ringAt(96), 'Morning', 'Always happening somewhere on the ring. There’s a train that stays in it.'],
-  [9.0, 10.3, ringAt(188, RING_W / 2), 'The rim wall', 'Holds the air in. Climbed every year by people who could simply float.'],
-  [9.0, 10.3, ringAt(-62, 0), 'The underside', 'Where the rain goes, to be rain again.'],
-  [11.1, 12.5, SUN_POS.toArray(), 'The star', 'We lift a little off it each year, so that it will last. It’s the longest anyone has looked after anything.'],
-  [11.1, 12.4, [SUN_POS.x + AU * 0.62, SUN_POS.y - AU * 0.18, SUN_POS.z + AU * 0.2], 'The Halden Choir', 'Forty million people who liked the same song.'],
-  [11.1, 12.4, [SUN_POS.x - AU * 0.34, SUN_POS.y + AU * 0.50, SUN_POS.z - AU * 0.1], 'Plate 88,201,114', 'Runs one mind, a judge. She has been asked for a verdict and has requested a little more sun.'],
-  [11.0, 12.4, [0, 0, 0], 'Home', 'That’s the ring. The house is on it. You can’t see the house from here. I’ve tried.'],
-  [13.45, 14.1, plus(HOLE_POS, HOLE_RS * 11, { x: 0.45, y: 0.25, z: -0.5 }), 'The grooves', 'Everything anyone ever asked us to remember, written in the fire. The innermost line comes round every two hours.'],
-  [13.45, 14.1, plus(HOLE_POS, HOLE_RS * 3.2, HOLE_AXIS), 'The slow ward', 'For people dying of something we expect to cure. An afternoon in there is a century out here. We’re nearly done.'],
-  [15.1, 16.4, P(15.7, 0.34, 0.24, 1.0), 'Nothing', 'Protected.'],
-  [17.0, 18.2, P(17.55, -0.44, 0.34, 0.9), 'A letter', 'Left eleven years ago. It says to ignore the last letter.'],
-  [17.0, 18.2, P(17.55, 0.52, -0.16, 1.0), 'The Combed Garden', 'We planted it for the stars it will be in two million years. None of the gardeners are in any hurry.'],
-  [17.0, 18.2, P(17.55, 0.14, 0.52, 1.2), 'A war', 'Due to start in the year 61,204. The declaration hasn’t arrived yet, and neither side lives there any more.'],
-  [20.4, 21.5, P(21.02, 0.50, 0.10, 1.0), 'Where we started', 'Twenty-six thousand light years out. The oldest post still has it as the return address.'],
-  [20.4, 21.5, P(21.02, -0.60, -0.16, 0.95), 'The far arm', 'Hasn’t heard of me yet. I’m looking forward to it.'],
-  [20.7, 21.7, P(21.02, -0.62, 0.62, 9), 'Another galaxy', 'It’s been blinking. Give it time.'],
+  [0.9, 1.75, [-5.2, -1.3, 2.75], 'Footprints', 'One person, this morning. Up to the door and back.'],
+  [0.9, 1.75, [1.1, 1.0, 3.45], 'A ladder', 'Painted on the side: F. OAKE, PLEASE RETURN.'],
+  [2.2, 3.7, ground(1500, -330, 20), 'Ferrin Oake’s house', 'Shut for the winter. Ferrin went south with the geese in October and left the heating on for the cat.'],
+  [2.2, 3.7, ground(3100, 60, 4), 'The lake', 'Ice 40 cm at the jetty. Skating as far as the red flags.'],
+  [2.2, 4.4, [14500, 2300, -1900], 'The spire at Low Haven', 'Lift to the docks, 300 kilometres. Leaves on the hour and takes fifty minutes.'],
+  [2.2, 3.7, ground(5200, 420, 60), 'House forty-one', 'Built by Ilse Marrow, who has since become the house. Her sister still lives there.'],
+  [6.7, 8.1, P(7.35, 0.24, 0.36, 0.24), 'The Anselm Road', 'Passenger ship, 3,000 kilometres long, eleven billion aboard. In port until Thursday.'],
+  [6.3, 8.2, P(7.35, -0.42, -0.42, 1.0), 'The Teller Sea', 'Maud Teller has been this sea for nine hundred years. Swimmers should ask at the harbour first.'],
+  [6.3, 8.2, P(7.35, 0.52, -0.45, 1.1), 'Ombrel', 'Sixty-one million people. The night market runs from the station to the river.'],
+  [9.0, 10.3, ringAt(96), 'Morning', 'Moves round the ring at 135 kilometres a second.'],
+  [9.0, 10.3, ringAt(188, RING_W / 2), 'The rim wall', 'Nine hundred kilometres high, to hold the air in. The record for climbing it is forty-one days.'],
+  [9.0, 10.3, ringAt(-62, 0), 'The underside', 'Docks, water mains and spare parts. Two million people work down here.'],
+  [11.1, 12.5, SUN_POS.toArray(), 'The star', 'Hydrogen is drawn off at the poles so that it burns slower. The work started 70,000 years ago.'],
+  [11.1, 12.4, [SUN_POS.x + AU * 0.62, SUN_POS.y - AU * 0.18, SUN_POS.z + AU * 0.2], 'The Halden Choir', 'Forty million people who merged during a concert and haven’t asked to be separated.'],
+  [11.1, 12.4, [SUN_POS.x - AU * 0.34, SUN_POS.y + AU * 0.50, SUN_POS.z - AU * 0.1], 'Plate 88,201,114', 'One occupant, a judge, in the sixth century of the same case.'],
+  [11.0, 12.4, [0, 0, 0], 'Home', 'The ring, seen from here. The house is on the night side.'],
+  [13.45, 14.1, plus(HOLE_POS, HOLE_RS * 11, { x: 0.45, y: 0.25, z: -0.5 }), 'The tracks', 'Births, letters, court records, music. The innermost track comes round every two hours.'],
+  [13.45, 14.1, plus(HOLE_POS, HOLE_RS * 3.2, HOLE_AXIS), 'The slow ward', 'A hospital. Time runs slower this close in, so patients can wait here while a cure is found.'],
+  [15.1, 16.4, P(15.7, 0.34, 0.24, 1.0), 'Survey marker 12', 'No stars, no dust, no traffic.'],
+  [17.0, 18.2, P(17.55, -0.44, 0.34, 0.9), 'A letter', 'Posted eleven years ago by a man at the Tessaly yards. He is asking after his dog.'],
+  [17.0, 18.2, P(17.55, 0.52, -0.16, 1.0), 'The Combed Garden', 'A nebula. It has been raked into rows for 30,000 years so that its stars will form well apart.'],
+  [17.0, 18.2, P(17.55, 0.14, 0.52, 1.2), 'A declaration of war', 'From Corrin to Vey, with nine years still to travel. The apology is two years behind it.'],
+  [20.4, 21.5, P(21.02, 0.50, 0.10, 1.0), 'Earth', '26,000 light years from the lamp. Still inhabited.'],
+  [20.4, 21.5, P(21.02, -0.60, -0.16, 0.95), 'The far arm', 'Settled about 9,000 years ago. The first letters home are still on their way.'],
+  [20.7, 21.7, P(21.02, -0.62, 0.62, 9), 'Another galaxy', 'Three flashes and a gap, repeating. First noticed 1,200 years ago. No one has answered yet.'],
 ];
 
 export const LANDMARKS = [[0, 'the lamp'], [2.78, 'the valley'], [6.48, 'a ship'], [9.57, 'the ring'], [11.4, 'the swarm'], [13.54, 'the archive'], [17.3, 'the nearest stars'], [20.98, 'the galaxy']];

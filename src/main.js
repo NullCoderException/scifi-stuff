@@ -32,23 +32,23 @@ async function build() {
   renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: STILL });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping; renderer.autoClear = false; renderer.sortObjects = true;
   post = new Post(renderer, phone ? 2 : 4);
-  say('Laying the ground', 0.03); await pause();
-  const it = buildRing(phone ? 0.62 : Math.min(1, quality)); let r; while (!(r = it.next()).done) { say('Laying the ground', 0.03 + r.value * 0.5); await pause(); }
+  say('Building the valley', 0.03); await pause();
+  const it = buildRing(phone ? 0.62 : Math.min(1, quality)); let r; while (!(r = it.next()).done) { say('Building the valley', 0.03 + r.value * 0.5); await pause(); }
   near = new THREE.Scene(); ringGroup = r.value.mesh; ringGroup.renderOrder = -1; near.add(ringGroup);
-  say('Putting up the house', 0.56); await pause();
+  say('Building the house', 0.56); await pause();
   house = buildHouse(quality); near.add(house.group); bakeShadow(renderer, house.casters);
   hood = buildNeighbours(); hood.points.renderOrder = 1; hood.spire.renderOrder = 0; near.add(hood.points, hood.spire); sky = new THREE.Scene(); sky.add(buildSky());
-  say('Hanging the stars', 0.64); await pause();
+  say('Placing the stars', 0.64); await pause();
   const back = buildBackdrop(quality), cr = new THREE.WebGLCubeRenderTarget(phone ? 512 : 1024, { type: THREE.HalfFloatType }), cc = new THREE.CubeCamera(0.1, 10, cr); cc.update(renderer, back.scene); cube = cr.texture;
-  say('Asking eleven million suns', 0.70); await pause(); const hole = buildHole(cube);
-  say('Weaving the swarm', 0.76); await pause(); const swarm = buildSwarm(quality); ship = buildShip(quality);
+  say('Building the archive', 0.70); await pause(); const hole = buildHole(cube);
+  say('Building the swarm', 0.76); await pause(); const swarm = buildSwarm(quality); ship = buildShip(quality);
   ship.origin.copy(place(7.35, 0.30, 0.20, 0.24)); { const q = new THREE.Quaternion(), p = new THREE.Vector3(); viewAt(7.35, p, q); ship.ship.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.30, -0.62, 0.10))); }
-  say('Sorting the post', 0.82); await pause(); const mail = buildMail(quality); mail.nebula.position.copy(place(17.55, 0.42, -0.08, 1.02).divideScalar(LY));
-  say('Counting everyone', 0.90); await pause(); const gal = buildGalaxy(renderer, quality); gal.setAnswer(place(21.02, -0.62, 0.62, 9).normalize().multiplyScalar(2600));
+  say('Placing the nearest stars', 0.82); await pause(); const mail = buildMail(quality); mail.nebula.position.copy(place(17.55, 0.42, -0.08, 1.02).divideScalar(LY));
+  say('Building the galaxy', 0.90); await pause(); const gal = buildGalaxy(renderer, quality); gal.setAnswer(place(21.02, -0.62, 0.62, 9).normalize().multiplyScalar(2600));
   layers = { back, gal, mail, hole, swarm, ship };
   // go everywhere once, very small, so that nothing has to compile mid-journey
   makeLabels(); makeRuler(); resize(96, 60, 1);
-  for (const [i, q] of STOPS.entries()) { say('Walking the route', 0.93 + i * 0.007); await pause(); st.s = q.s; st.rush = 0; draw(); }
+  for (const [i, q] of STOPS.entries()) { say('Checking every stop', 0.93 + i * 0.007); await pause(); st.s = q.s; st.rush = 0; draw(); }
   st.s = 1.36; draw(); resize(); say('', 1);
 }
 
@@ -149,15 +149,15 @@ function offer(list) { const b = $('offer'); b.innerHTML = ''; for (const [t, f]
 function dive() { speak(''); st.mode = 'dive'; st.t0 = st.t; st.from = st.s; st.yawT = st.pitchT = 0; document.body.classList.add('quiet'); }
 async function arrive() {
   st.mode = 'lamp'; document.body.classList.add('lampside'); const oil = oilNow(); await wait(1500); speak('It’s on.'); await wait(3400);
-  if (mem.filledAt && oil > 0.02) { const days = Math.floor((Date.now() - mem.filledAt) / 864e5), next = new Date(mem.filledAt + BURN_DAYS * 864e5); speak(`${days < 1 ? 'You filled it today' : days === 1 ? 'You filled it yesterday' : `You filled it ${days} days ago`}. It will need someone again on ${next.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.`); await wait(6500); return finish(); }
-  speak('The lamp holds nine days of oil. I have been away for a hundred thousand years.'); await wait(6200);
-  speak(`So it has been filled ${nf.format(mem.count)} times, by whoever was passing. Nobody ever asked them to.`); await wait(7200); speak('It’s getting low.'); await wait(1300);
+  if (mem.filledAt && oil > 0.02) { const days = Math.floor((Date.now() - mem.filledAt) / 864e5), next = new Date(mem.filledAt + BURN_DAYS * 864e5); speak(`${days < 1 ? 'You filled it today' : days === 1 ? 'You filled it yesterday' : `You filled it ${days} days ago`}. It needs filling again on ${next.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.`); await wait(6500); return finish(); }
+  speak('One filling of oil lasts nine days. I left a hundred thousand years ago.'); await wait(6200);
+  speak(`Somebody has filled it ${nf.format(mem.count)} times. They kept count on the walls.`); await wait(7200); speak('It’s low again.'); await wait(1300);
   st.mode = 'pour'; $('hold').classList.add('on');
 }
 let pressing = false, poured = 0;
 async function filled() {
   st.mode = 'filled'; pressing = false; $('hold').classList.remove('on'); mem.filledAt = Date.now(); mem.count += 1; keep(); score.thanks(); st.wave = 0; st.sent = st.t; speak(nf.format(mem.count), 'count'); await wait(4200);
-  speak('The answer has just left the window. It will be at the archive in thirty-two hours, and at the last of me in fifty thousand years.'); await wait(8200); speak('Thank you. I would have worried.'); await wait(6000); finish();
+  speak('The light from the window reaches the archive in thirty-two hours. It gets to the last of me in fifty thousand years.'); await wait(8200); speak('Thank you. I had been worrying about it for some time.'); await wait(6000); finish();
 }
 function leave() { document.body.classList.remove('lampside'); speak(''); st.mode = 'manual'; st.goal = 1.36; st.labels = 1; current = null; setDrift(false); }
 function finish() { st.done = true; document.body.classList.remove('quiet'); document.body.classList.add('visited'); offer([['Go back out', leave], ['Stay a while', () => { speak(''); wait(20000).then(() => offer([['Go back out', leave]])); }]]); }
@@ -222,7 +222,7 @@ function wire() {
 
 build().then(() => {
   document.body.classList.add('ready'); wire();
-  if (mem.filledAt) $('again').textContent = `Your light left the window ${sayTime((Date.now() - mem.filledAt) / 1000)} ago. It is ${sayDistance(lightOut())} out.`;
+  if (mem.filledAt) $('again').textContent = `You filled the lamp ${sayTime((Date.now() - mem.filledAt) / 1000)} ago. Its light is ${sayDistance(lightOut())} out.`;
   if (STILL) {
     window.still = (o = {}) => { Object.assign(st, { black: 1, wave: -1, rush: 0, yaw: 0, pitch: 0, flame: .8, labels: 1 }, o); if ('oil' in o) lamp.oil.value = o.oil; if ('pour' in o) lamp.pour.value = o.pour; if (o.w) resize(o.w, o.h, o.dpr || 1); draw(); hudT = -1e9; hud(performance.now()); if (o.ui) { document.body.className = 'ready ' + (o.cls || ''); st.mode = 'manual'; current = null; heard = -1; narrate(); } renderer.getContext().finish(); return true; };
     window.bench = (s, n = 40) => { Object.assign(st, { s, black: 1 }); const gl = renderer.getContext(), px = new Uint8Array(4), go = () => { draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }; go(); go(); const t = performance.now(); for (let i = 0; i < n; i++) { st.t += .016; go(); } return (performance.now() - t) / n; };

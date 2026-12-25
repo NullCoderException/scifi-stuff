@@ -52,7 +52,7 @@ class Builder {
 const VERT = /* glsl */`
 ${AIR}
 attribute vec3 aCol; attribute float aKind;
-varying vec3 vPos,vN,vC,vL; varying float vK,vW,vSeed;
+centroid varying vec3 vPos,vN,vC,vL; centroid varying float vK,vW,vSeed;
 void main(){
   vec4 p=vec4(position,1.); vec3 n=normal; vSeed=0.; vL=position;
   #ifdef USE_INSTANCING
@@ -65,7 +65,7 @@ void main(){
 
 const FRAG = /* glsl */`
 ${AIR}
-varying vec3 vPos,vN,vC,vL; varying float vK,vW,vSeed;
+centroid varying vec3 vPos,vN,vC,vL; centroid varying float vK,vW,vSeed;
 uniform float uTally,uCanDown; uniform vec2 uCan;
 float stroke(vec2 q,vec2 a,vec2 b,float w){ vec2 d=b-a; float t=clamp(dot(q-a,d)/dot(d,d),0.,1.); float l=length(q-a-d*t); return 1.-smoothstep(w*.5,w,l); }
 // Four strokes and a slash, over and over, on every surface indoors.

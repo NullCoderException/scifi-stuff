@@ -29,7 +29,8 @@ function valley(x, z) {
 /** Height everywhere. Returns metres and signed "above water". */
 export function groundHeight(x, z) {
   const r = Math.max(Math.abs(x), Math.abs(z));
-  const near = 1 - smooth(1.6e4, 7e4, r);
+  const rr = Math.hypot(x, z) * (1 + 0.45 * noise2(x / 3.3e4 + 7, z / 3.3e4));
+  const near = 1 - smooth(2e4, 7.5e4, Math.max(rr, r * 0.75));
   let h = 0, w = 0;
   if (near > 0) {
     const v = valley(x, z);
@@ -45,7 +46,7 @@ export function groundHeight(x, z) {
       c += own * 0.42 * Math.pow(2, (j - TOP_OCT) * 0.62) * noise2(x / cell + j * 7.31, z / cell - j * 3.17);
     }
     const ww = c * 9000;
-    const mm = smooth(0.05, 0.4, fbm2(x / 2.6e6 + 3, z / 2.6e6, 4) + 0.18 * Math.exp(-((r / 3e5) ** 2)));
+    const mm = smooth(0.05, 0.4, fbm2(x / 2.6e6 + 3, z / 2.6e6, 4) + 0.40 * Math.exp(-((rr / 2.6e5) ** 2)));
     const g = ww > 0 && r < 4e6 ? (1 - smooth(4e5, 4e6, r)) * (Math.min(ww, 1500) * 0.4 + mm * smooth(0, 500, ww) * 4200 * ridged2(x / 3.1e4, z / 3.1e4, 5)) : 0;
     h = lerp(g, h, near); w = lerp(ww, w, near);
   }
@@ -66,7 +67,7 @@ function axis(max, q) {
 const VERT = /* glsl */`
 ${AIR}
 attribute vec4 aP; attribute vec2 aSlope;
-varying vec3 vPos,vN,vUp; varying vec4 vP; varying float vW;
+centroid varying vec3 vPos,vN,vUp; centroid varying vec4 vP; centroid varying float vW;
 void main(){
   float h=aP.z+${GROUND_Y.toFixed(3)};
   vPos=ringPos(aP.x,aP.y,h); vP=aP; vUp=ringUp(aP.x);
@@ -77,7 +78,8 @@ void main(){
 
 const FRAG = /* glsl */`
 ${AIR}
-varying vec3 vPos,vN,vUp; varying vec4 vP; varying float vW;
+// centroid: at a ridge line MSAA would otherwise evaluate these outside the triangle
+centroid varying vec3 vPos,vN,vUp; centroid varying vec4 vP; centroid varying float vW;
 
 // Fractal noise with cells between top (metres) and the pixel footprint: value, gradient.
 vec3 windowed(vec2 p,float top,float foot,float rough){
@@ -134,7 +136,8 @@ void main(){
   float foot=max(dist*uPix/max(abs(dot(V,vUp)),.06),.004);
   float camH=uCam.y+1.35;
   writeDepth(vW);
-  if(!gl_FrontFacing){ gl_FragColor=vec4(backOfRing(foot),1.); return; }
+  // the hull is only ever seen from far below; nearby back faces are just slivers of steep hillside
+  if(!gl_FrontFacing&&dist>2e7&&dot(V,vUp)>0.){ gl_FragColor=vec4(backOfRing(foot),1.); return; }
 
   // --- what kind of place is this
   float local=1.-smoothstep(1.6e4,7e4,r);
@@ -207,11 +210,13 @@ void main(){
   }
   // --- people: webs of light at every size, on the night side
   if(r>6e3){
-    float web=0.,glow=0.; float k=max(log2(foot*42.),9.5),kf=floor(k),ff=k-kf;
-    for(int i=0;i<5;i++){ float jj=kf+float(i),c=exp2(jj); if(c>6e6) break; float ww=(i==0?1.-ff:(i==4?ff:1.))*.62;
-      vec2 q=p/c+mod(jj,7.)*13.7; float a=abs(vnoise(q)-.5),b=abs(vnoise(q*1.7+31.)-.5);
-      float dens=smoothstep(.46,.80,vnoise(q*.27+5.)); 
-      web+=ww*dens*(pow(max(0.,1.-a*15.),5.)*.75+pow(max(0.,1.-b*13.),6.)*.95+pow(vnoise(q*7.),5.)*smoothstep(.55,.85,vnoise(q*.9+9.))*1.6); }
+    // towns as separate points, gathered along coasts and valleys, never as drawn lines
+    float web=0.; float k=max(log2(foot*6.),7.),kf=floor(k),ff=k-kf;
+    for(int i=0;i<5;i++){ float jj=kf+float(i),c=exp2(jj); if(c>2e6) break; float ww=i==0?1.-ff:(i==4?ff:1.);
+      vec2 q=p/c+mod(jj,7.)*13.7,id=floor(q); vec2 pt=.2+.6*hash22(id+jj); float hs=hash12(id*1.7+jj*3.1);
+      float dens=smoothstep(.60,.92,vnoise(id/19.+5.))*.75+smoothstep(.07,.0,abs(vnoise(id/13.+jj)-.5))*smoothstep(.45,.80,vnoise(id/41.+2.))*.60+.006;
+      vec2 e=q-id-pt; float on=step(1.-dens*.80,hs), px=c/foot, rad=.80+.75*pow(fract(hs*17.),3.); web+=ww*on*exp(-dot(e,e)*px*px/(rad*rad))*(.5+2.2*pow(fract(hs*91.),3.)); }
+    web*=1.7*(1.-smoothstep(.02,.10,steep)); web+=.22*pow(smoothstep(.45,.95,vnoise(p/max(foot*95.,2e4)+5.)),2.)*vnoise(p/max(foot*9.,2e3));
     float up=mix(land,1.,.05)*(1.-rim)*smoothstep(6e3,4e4,r);
     web+=smoothstep(4e4,6e5,foot)*(.035+2.6*pow(vnoise(p/1.5e7+3.),2.)*pow(vnoise(p/2.6e6+8.),3.)*(.4+1.2*vnoise(p/6e5)));
     vec3 lc=mix(vec3(1.,.55,.20),vec3(.75,.90,1.),smoothstep(.55,.85,vnoise(p/2.3e6)));
@@ -222,7 +227,7 @@ void main(){
   }
   // --- rim wall
   if(rim>0.){ float seg=.75+.25*step(.5,fract(p.x/9e6)); vec3 wall=vec3(.42,.45,.50)*seg*(sunCol*max(ndS*.5+.35,0.)*day+.012);
-    wall+=vec3(1.,.70,.38)*smoothstep(.93,1.,vnoise(vec2(p.x/6e5,p.y/6e4)))*1.2; col=mix(col,wall,rim); }
+    wall+=vec3(1.,.70,.38)*smoothstep(.93,1.,vnoise(vec2(p.x/6e5,p.y/6e4)))*1.2*smoothstep(1e5,2e6,camH); col=mix(col,wall,rim); }
 
   // --- clouds, once we are above them
   float cv=smoothstep(4.55,5.8,log2(max(camH,1.))*.30103+smoothstep(2e5,3e6,dist)*2.); cv=max(cv,smoothstep(4e5,4e7,dist))*(1.-rim);
@@ -239,7 +244,7 @@ void main(){
   }
   // --- air
   float hp=max(vP.z,0.);
-  float tau=airDepth(camH,hp,dist,abs(V.y),abs(dot(V,vUp)))*(1.-rim*.8);
+  float tau=airDepth(camH,hp,dist,abs(V.y),abs(dot(V,vUp)))*(1.-rim*.8*smoothstep(1e5,2e6,camH));
   tau*=1.+2.4*smoothstep(1e5,3e6,camH)*day; float T=exp(-tau);
   float nightAir=exp(-max(camH,0.)/3e4);
   vec3 haze=airGlow(normalize(vec3(V.x,max(V.y,.0),V.z)))*nightAir*.95;
@@ -321,7 +326,7 @@ export function buildNeighbours() {
   }
   // slow lanterns crossing the valley
   for (let i = 0; i < 26; i++) put(500 + r() * 7000, 60 + r() * 500, (r() - 0.5) * 3000, 2.6, i % 3 ? [0.6, 0.85, 1] : [1, 0.6, 0.25], 2 + r());
-  const spires = [[14500, -1900, 3.1e5], [23500, 2500, 4.4e5], [41000, -5200, 6.5e5]];
+  const spires = [[14500, -1900, 3.1e5], [23500, 2500, 4.4e5], [41000, -11500, 6.5e5]];
   for (const [x, z, h] of spires) {
     const y0 = groundHeight(x, z)[0];
     for (let i = 0; i < 90; i++) { const t = i / 90; put(x, y0 + h * Math.pow(t, 2.2), z, 7 + t * 60, i % 9 ? [0.75, 0.88, 1] : [1, 0.6, 0.3], 4 + r()); }
@@ -338,7 +343,7 @@ export function buildNeighbours() {
         vec4 v=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; vW=gl_Position.w;
         float d=length(v.xyz), px=aPar.x/(d*uPix); float s=max(px*3.,2.4*uRes);
         float hc=uCam.y+1.35; float T=exp(-airDepth(hc,p.y,d,1.,1.)*.8);
-        vC=aCol*T*min(1.,.25+px*px*.5)*(k==0.?1.7+.4*sin(uTime*(.4+f)+f*60.):1.1)*(1.-smoothstep(5.0,5.9,uS));
+        vC=aCol*T*min(1.,.25+px*px*.5)*(k==0.?1.7+.4*sin(uTime*(.4+f)+f*60.):1.1)*(1.-smoothstep(k==4.?3.9:5.0,k==4.?4.7:5.9,uS));
         gl_PointSize=min(s,64.); if(uS>6.) gl_Position=vec4(2.,2.,2.,1.); }`,
     fragmentShader: `${AIR} varying vec3 vC; varying float vW; void main(){ float r=length(gl_PointCoord-.5)*2.; float a=exp(-r*r*5.)+.5*exp(-r*r*40.);
         writeDepth(vW*.995); gl_FragColor=vec4(vC*a*(1.-smoothstep(.8,1.,r)),1.); }`,
@@ -367,7 +372,7 @@ export function buildNeighbours() {
     fragmentShader: `${AIR} varying vec3 vP; varying float vW,vA,vS;
       void main(){ writeDepth(vW); vec3 d=vP-uCam; float l=length(d); float T=exp(-airDepth(uCam.y+1.35,vP.y,l,1.,1.));
         vec3 c=vec3(.05,.085,.14)*(1.2+vS)+vec3(.9,.42,.18)*smoothstep(3e4,2.2e5,vP.y)*.55;
-        gl_FragColor=vec4(mix(airGlow(normalize(d)),c,T),vA*(1.-smoothstep(5.6,6.4,uS))); }`,
+        gl_FragColor=vec4(mix(airGlow(normalize(d)),c,T),vA*(1.-smoothstep(3.9,4.7,uS))); }`,
   });
   const spire = new THREE.Mesh(sg, sm); spire.frustumCulled = false;
   return { points: pts, spire, spires };

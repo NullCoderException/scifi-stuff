@@ -180,7 +180,7 @@ export function buildHole(cube) {
           if(p.y*np.y<0.){ float f=p.y/(p.y-np.y); vec4 d=disk(mix(p,np,f),normalize(mix(v,nv,f))); col+=tr*d.rgb; tr*=1.-d.a; }
           float gr=length(p.xz); col+=tr*vec3(1.,.42,.12)*.010*dt*exp(-abs(p.y)*2.2/(.3+gr*.06))*smoothstep(2.6,4.,gr)*exp(-gr*.16);
           p=np; v=nv; }
-        float edge=1.-smoothstep(36.,43.,imp); float a=1.; 
+        float edge=(1.-smoothstep(36.,43.,imp))*smoothstep(520.,180.,length(uEye)); float a=1.; 
         if(!cap){ vec3 d=normalize(uW*v); vec3 sky=textureCube(uSky,d).rgb; vec3 hv=uHome; float hd=max(0.,1.-dot(d,hv)); sky+=uSwarm*(vec3(1.,.72,.42)*(.00000085/(hd+.00000022))+vec3(1.,.5,.2)*.000014/(hd+.00005)); col+=tr*sky*edge; a=1.-tr*(1.-edge); }
         col+=vec3(1.,.70,.42)*.20*exp(-pow((minr-1.5)*7.,2.))*tr*(cap?0.:1.);
         gl_FragColor=vec4(col*uFade,a*uFade); }` });
