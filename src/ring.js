@@ -326,20 +326,24 @@ export function* buildRing(quality) {
     aS[o + 1] = (aP[(d * nx + i) * 4 + 2] - aP[(c * nx + i) * 4 + 2]) / (zs[d] - zs[c]);
   }
   yield 0.95;
-  const idx = new Uint32Array((nx - 1) * (nz - 1) * 6); let k = 0;
-  for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
-    // split along whichever diagonal follows the ridge, or skylines come out as saw teeth
-    if (Math.abs(aP[a * 4 + 2] - aP[d * 4 + 2]) < Math.abs(aP[b * 4 + 2] - aP[c * 4 + 2])) { idx[k++] = a; idx[k++] = c; idx[k++] = d; idx[k++] = a; idx[k++] = d; idx[k++] = b; }
-    else { idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d; }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('aP', new THREE.BufferAttribute(aP, 4));
-  g.setAttribute('aSlope', new THREE.BufferAttribute(aS, 2));
-  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  const pA = new THREE.BufferAttribute(aP, 4), sA = new THREE.BufferAttribute(aS, 2);
   const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...share(...AIR_UNIFORMS), uRelief: T.relief, uCover: T.cover, uLandB: N.landB, uLandM: N.landM, uLandC: N.landC, uLifeB: N.lifeB, uLifeM: N.lifeM, uLifeC: N.lifeC, uSpans: N.spans, uSpan: { value: T.span } }, side: THREE.DoubleSide });
-  const mesh = new THREE.Mesh(g, m);
-  mesh.frustumCulled = false;
+  // cut into tiles, so that whatever is behind the camera costs nothing
+  const mesh = new THREE.Group(), TILE = 112, at = new THREE.Vector3(), box = new THREE.Box3();
+  const spot = o => { const t = aP[o] / RING_R, q = RING_R - aP[o + 2] - GROUND_Y, half = Math.sin(t / 2); return at.set(q * Math.sin(t), aP[o + 2] + GROUND_Y + 2 * q * half * half, aP[o + 1]); };
+  for (let J = 0; J < nz - 1; J += TILE) for (let I = 0; I < nx - 1; I += TILE) {
+    const j1 = Math.min(nz - 1, J + TILE), i1 = Math.min(nx - 1, I + TILE), idx = new Uint32Array((j1 - J) * (i1 - I) * 6); let k = 0;
+    box.makeEmpty();
+    for (let j = J; j <= j1; j++) for (let i = I; i <= i1; i++) box.expandByPoint(spot((j * nx + i) * 4));
+    for (let j = J; j < j1; j++) for (let i = I; i < i1; i++) {
+      const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
+      // split along whichever diagonal follows the ridge, or skylines come out as saw teeth
+      if (Math.abs(aP[a * 4 + 2] - aP[d * 4 + 2]) < Math.abs(aP[b * 4 + 2] - aP[c * 4 + 2])) { idx[k++] = a; idx[k++] = c; idx[k++] = d; idx[k++] = a; idx[k++] = d; idx[k++] = b; }
+      else { idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d; }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('aP', pA); g.setAttribute('aSlope', sA); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius = g.boundingSphere.radius * 1.03 + 2; mesh.add(new THREE.Mesh(g, m));
+  }
   return { mesh, vertices: nx * nz };
 }
 

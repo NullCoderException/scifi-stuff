@@ -82,8 +82,12 @@ export const depthMaterial = () => new THREE.ShaderMaterial({ side: THREE.Double
 /** spots: [{m: Matrix4, d: metres from the clearing}] */
 export function plant(spots, phone) {
   const g = new THREE.Group(), mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { ...share(...AIR_UNIFORMS), uSpray: map } }), depth = depthMaterial();
-  const cut = phone ? [22, 80] : [48, 170], bins = Array.from({ length: 6 }, () => []);
-  spots.forEach((s, i) => bins[(s.d < cut[0] ? 0 : s.d < cut[1] ? 1 : 2) * 2 + i % 2].push(s.m));
-  bins.forEach((b, i) => { if (!b.length) return; const m = new THREE.InstancedMesh(spruce(40 + i * 7, 2 - (i >> 1)), mat, b.length); b.forEach((q, k) => m.setMatrixAt(k, q)); m.frustumCulled = false; m.userData.depth = depth; g.add(m); });
+  const cut = phone ? [14, 60] : [30, 110], SECTORS = 8, shapes = [2, 2, 1, 1, 0, 0].map((detail, i) => spruce(40 + i * 7, detail)), bins = new Map();
+  spots.forEach((s, i) => {
+    const kind = (s.d < cut[0] ? 0 : s.d < cut[1] ? 1 : 2) * 2 + i % 2, e = s.m.elements, side = Math.floor((Math.atan2(e[14], e[12]) / (2 * Math.PI) + 0.5) * SECTORS) % SECTORS, key = kind * SECTORS + side;
+    if (!bins.has(key)) bins.set(key, []); bins.get(key).push(s.m);
+  });
+  // one mesh for each shape and direction, so that the trees behind the camera are skipped
+  for (const [key, b] of bins) { const m = new THREE.InstancedMesh(shapes[Math.floor(key / SECTORS)], mat, b.length); b.forEach((q, k) => m.setMatrixAt(k, q)); m.computeBoundingSphere(); m.userData.depth = depth; g.add(m); }
   return g;
 }
