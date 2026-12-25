@@ -107,7 +107,7 @@ def ship():
     for q in range(3): a = q / 3 * 6.283 + .5; lathe([(.3, 0), (1.5, .2), (1.7, 2.4), (1.2, 4.5), (0, 5)], (math.sin(a) * 2.8, cy - L * .5 - 1.2, cz + math.cos(a) * 2.8), hull2, 32, (-math.pi / 2, 0, 0))
 def door():                                                          # frame, sill and the lit room behind
     x = -7.42; y = 6.2
-    for s in (-1, 1): box((x - .05, y + s * 1.02, 1.42), (.5, .16, 2.9), trim, .03)
+    for s in (-1, 1): box((x + .26, y + s * 1.02, 1.42), (1.12, .16, 2.9), trim, .03)                 # deep, because the hull curves away from the post near the ground
     box((x - .05, y, 2.92), (.5, 2.2, .16), trim, .03); box((x - .35, y, -.02), (1.5, 1.9, .06), trim, .01)
 def inside():                                                        # the first yard of a corridor. Its floor starts where the sill ends and sits 6 mm lower, or the two flicker
     y0, y1, z1, x0, x1 = 5.25, 7.15, 2.85, -7.35, -3.6; box(((-7.04 + x1) / 2, 6.2, -.026), (x1 + 7.04, 1.9, .06), oak, 0); box(((x0 + x1) / 2, 6.2, z1 + .02), (x1 - x0, 1.9, .04), cream, 0); box((x1, 6.2, 1.42), (.04, 1.9, z1), cream, 0)
