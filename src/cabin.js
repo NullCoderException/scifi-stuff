@@ -10,7 +10,9 @@ export const canSpot = { at: { value: new THREE.Vector2() }, down: { value: 1 } 
 
 export async function inflate(url) {
   const r = await grab(url);
-  return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const raw = await r.arrayBuffer(), [a, b] = new Uint8Array(raw, 0, 2);
+  if (a !== 0x1f || b !== 0x8b) return raw;       // some hosts unpack it on the way
+  return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 export async function lightmap(url, renderer) {
   const r = await grab(url);
