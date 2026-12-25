@@ -71,7 +71,7 @@ def main(name):
             a = np.load(f'{src}/lm_{k}_{L}.npy').astype(np.float32); m = a[..., 3] > .5; c = np.nan_to_num(a[..., :3]).clip(0, 1e4); c = spread(c, m); c = spread(dn(c), m); room['maps'][f'{k}_{L}'] = encode(c, f'{out}/{k}_{L}.webp', 90); print('  map', k, L, room['maps'][f'{k}_{L}'], f"{os.path.getsize(f'{out}/{k}_{L}.webp') / 1e6:.1f} MB", flush=True)
     for i, p in enumerate(room['probes']):
         s = {}
-        for L in room['layers']: s[L] = encode(np.load(f'{src}/pano_{i}_{L}.npy').astype(np.float32).clip(0, 1e3), f'{out}/p{i}_{L}.webp', 90, size=(1024, 512))
+        for L in room['layers']: s[L] = encode(np.load(f'{src}/pano_{i}_{L}.npy').astype(np.float32).clip(0, 1e3), f'{out}/p{i}_{L}.webp', 90, size=(512, 256))
         room['panos'].append(s)
     json.dump(room, open(f'{out}/room.json', 'w'), separators=(',', ':')); print(name, f"{sum(os.path.getsize(f) for f in glob.glob(out + '/*') if '.s.' not in f) / 1e6:.1f} MB")
 if __name__ == '__main__': [main(n) for n in sys.argv[1:]]

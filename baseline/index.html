@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Last Baseline</title>
+<link rel="stylesheet" href="src/style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body class="title">
+<canvas id="view" aria-label="A museum inside a hill, cut open so that you can see every room"></canvas>
+<div id="dark"></div>
+<header id="board" aria-live="polite"><time></time><p></p></header>
+<div id="pins"></div>
+<section id="label" aria-live="polite"><div class="card"><h2></h2><p></p><small></small></div><div class="notes"></div></section>
+<aside id="little" aria-live="polite"><div class="card"><button class="shut" aria-label="Close">×</button><h2></h2><p></p></div><div class="notes"></div></aside>
+<section id="slip" aria-live="polite"><p></p><div class="answer"></div></section>
+<nav id="go"></nav>
+<main id="front"><h1></h1><p id="intro"></p><button id="open" disabled></button><p id="load"></p></main>
+<button id="mute" aria-label="Sound on or off" title="Sound on or off">Sound on</button>
+<div id="help">Drag to look around</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

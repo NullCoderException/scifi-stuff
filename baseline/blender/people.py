@@ -42,7 +42,8 @@ def head(r, skin='#e3b393', hair='#f1efe9', style='bun', glasses=None, beard=Non
     for s in (-1, 1):
         with r.at(T(s * .036, -.088, ey)): r.lathe([(0, -.0125), (.0088, -.0088), (.0125, 0), (.0088, .0088), (0, .0125)], 'glaze', eye, n=14)
         # upper lid
-        carve(r, lambda p, s=s: np.maximum(sph(p, (s * .036, -.086, ey), .0165), -(p[:, 2] - ey - lid + .25 * (p[:, 1] + .09))), (s * .036 - .02, -.108, ey - .002), (s * .036 + .02, -.066, ey + .02), .0028, 'skin', shade(skin, 1.02))
+        carve(r, lambda p, s=s: np.maximum(sph(p, (s * .036, -.086, ey), .0165), -(p[:, 2] - ey - lid + .25 * (p[:, 1] + .09))), (s * .036 - .02, -.108, ey - (.002 if lid > 0 else .02)), (s * .036 + .02, -.066, ey + .02), .0028, 'skin', shade(skin, 1.02))
+        if lid < 0: r.tube([(s * .036 + .0125 * t, -.1035 + .010 * t * t, ey - .0035 - .004 * (1 - t * t)) for t in [k / 6 - 1 for k in range(13)]], .0011, 'soot', n=5)       # asleep
         if brow: carve(r, lambda p, s=s: cap(p, (s * .020, -.103, ey + .030), (s * .054, -.088, ey + .028), .0058 * brow, .0035 * brow) + .0012 * np.sin(p[:, 0] * 900 + p[:, 2] * 400), (s * .037 - .03, -.118, ey + .012), (s * .037 + .03, -.074, ey + .045), .0026, 'cloth', hair if style != 'bald' or beard else shade(skin, .55))
     comb = lambda p, k=170, a=.0026: a * np.sin(np.arctan2(p[:, 0], p[:, 2] - .10) * k * .09 + p[:, 1] * 26)
     face = lambda p, z=.186, y=-.055: np.maximum(p[:, 2] - z * L, 0) * 0 + smin(ell(p, (0, -.150, .118 * L), (.082, .115, .094 * L)), cap(p, (0, -.10, .0), (0, -.10, .10), .09), .02)
@@ -80,8 +81,8 @@ def body(r, n, top, legs, shoe, skin, coat=False, shirt='#efe9dc', trim='#6a3a22
     with r.part(n + 'torso'):
         carve(r, torso, (-.24, -.20, -.32), (.24, .20, .47), .0088, 'knit' if not coat else 'cloth', top, .8); carve(r, lambda p: many(.02, ell(p, (0, .004, .30), (.118, .088, .14)), cap(p, (0, .01, .38), (0, .012, .455), .055, .047)), (-.14, -.12, .15), (.14, .12, .49), .006, 'cloth', shirt)
         for z in ((.24, .16, .08, .0, -.075) if not coat else (.22, .10, -.02)):
-            y = -.128 - .01 * sin((z + .05) * 9) - (.02 if coat else 0)
-            with r.at(T(.018 if not coat else .03, y - .012, z), Rot(pi / 2, 'X')): r.lathe([(0, -.004), (.010, -.004), (.011, 0), (.010, .004), (.004, .003), (0, .003)], 'walnut' if not coat else 'brass', '#ffffff', n=12)
+            bx = .018 if not coat else .03; Y = np.linspace(-.24, 0, 240); y = Y[np.argmax(torso(np.stack([Y * 0 + bx, Y, Y * 0 + z], 1)) < 0)]        # on the cloth
+            with r.at(T(bx, y - .003, z), Rot(pi / 2, 'X')): r.lathe([(0, -.004), (.010, -.004), (.011, 0), (.010, .004), (.004, .003), (0, .003)], 'walnut' if not coat else 'brass', '#ffffff', n=12)
         if coat: carve(r, lambda p: np.maximum(np.abs(sph(p * A([1, 1.15, 1.0]), (0, .012, .425), .086)) - .013, np.maximum(p[:, 2] - .47, .385 - p[:, 2])), (-.12, -.12, .36), (.12, .12, .49), .005, 'knit', '#b8473c', .5)
         else:
             for s in (-1, 1): carve(r, lambda p, s=s: np.maximum(np.abs(ell(p, (s * .078, -.118, .005), (.040, .030, .046))) - .005, p[:, 2] - .035), (s * .078 - .05, -.16, -.05), (s * .078 + .05, -.08, .045), .005, 'knit', shade(top, .86), .8)
@@ -99,19 +100,20 @@ def body(r, n, top, legs, shoe, skin, coat=False, shirt='#efe9dc', trim='#6a3a22
         with r.part(f'{n}sh{k}'):
             carve(r, lambda p: np.maximum(cap(p, (0, 0, 0), (0, .004, -.31), .055, .052) + .002 * np.sin(p[:, 0] * 200) + .004 * np.sin(p[:, 2] * 70) * np.clip((-p[:, 2] - .18) * 8, 0, 1), -.325 - p[:, 2]), (-.08, -.08, -.34), (.08, .08, .07), .0078, 'cloth', legs, .6)
             carve(r, lambda p: np.maximum(many(.02, ell(p, (0, .0, -.355), (.043, .058, .045)), ell(p, (0, -.075, -.372), (.050, .074, .036))), -.392 - p[:, 2]), (-.07, -.17, -.40), (.07, .08, -.29), .005, 'knit' if not coat else 'walnut', shoe); r.box((0, -.045, -.392), (.085, .185, .016), 'soot', bevel=.006)
-def peg_head(r, step=.0048): head(r, skin='#dda684', hair='#f3f1ec', style='bun', glasses='#8a2f3a', nose=1.12, cheek=1.08, smile=.4, step=step)
-def sixty_head(r, step=.0048, smile=.3): head(r, skin='#c98f68', hair='#3a2a20', style='mop', nose=.95, cheek=1.0, jaw=.96, smile=smile, step=step, ear=1.15, lid=.0065)
+def peg_head(r, step=.0048, lid=.0035): head(r, skin='#dda684', hair='#f3f1ec', style='bun', glasses='#8a2f3a', nose=1.12, cheek=1.08, smile=.4, step=step, lid=lid)
+def sixty_head(r, step=.0048, smile=.3, lid=.0065): head(r, skin='#c98f68', hair='#3a2a20', style='mop', nose=.95, cheek=1.0, jaw=.96, smile=smile, step=step, ear=1.15, lid=lid)
 def make(r):
     with r.part('peghead'): peg_head(r)
     body(r, 'peg', '#e0a11e', '#7c5a44', '#b63a35', '#dda684')
     with r.part('sixhead'): sixty_head(r)
     body(r, 'six', '#31456e', '#5d5a52', '#7a4a30', '#c98f68', coat=True)
+    with r.part('pegnap'): peg_head(r, .006, -.03)
+    with r.part('sixnap'): sixty_head(r, .006, .3, -.03)
     with r.part('can'):       # the oil can: a drum, a long spout, a bail handle. Origin at the handle's grip.
         with r.at(T(0, 0, -.255)):
             r.lathe([(0, 0), (.074, 0), (.080, .006), (.080, .125), (.074, .140), (.034, .172), (.026, .176), (.026, .192), (0, .194)], 'copper', n=30); r.tube([(0, -.070, .045), (0, -.125, .10), (0, -.165, .19), (0, -.195, .215)], lambda t: .012 - .006 * t, 'copper', n=10); r.tube([(.078 * cos(t), 0, .13 + .125 * sin(t)) for t in [pi * k / 16 for k in range(17)]], .0035, 'brass', n=6); r.tube([(-.03, 0, .255), (.03, 0, .255)], .0085, 'walnut', n=10)
 if __name__ == '__main__':
     r = Room('people', ['key'], 3); make(r)
-    r.box((0, 0, -9), (2, 2, .1), 'limestone'); r.light('AREA', 'key', (.6, -1, 1), 30, kelvin(3500), .5, aim=(0, 0, .1)); r.probe((0, 0, .5), (-1, -1, 0), (1, 1, 1))
     if 'test' in sys.argv:       # both of them, stood up and lit, to look at
         W = {'head': (0, 0, .43), 'torso': (0, 0, 0)}
         for s, k in ((-1, 'R'), (1, 'L')): W['ua' + k] = (s * SH[0], 0, SH[2]); W['fa' + k] = (s * SH[0], 0, SH[2] - .235); W['th' + k] = (s * HIP[0], 0, 0); W['sh' + k] = (s * HIP[0], 0, -.33)

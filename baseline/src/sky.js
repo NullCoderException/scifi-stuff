@@ -1,42 +1,52 @@
-// Everything past the glass: stars, the planet, its air, the sun.
+// The sky over the hill: stars, dawn, and the far side of the ring standing up over everything. And the cut through the hill itself.
 import * as THREE from 'three';
 import { ENC, GLSL, V3 } from './gl.js';
+const N3 = /* glsl */`float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); } float fbm(vec2 p){ float a = .5, s = 0.; for(int i = 0; i < 5; i++){ s += a * n2(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1; a *= .5; } return s; }`;
 export class Sky {
   constructor() {
-    this.u = { uEnc: ENC, uPl: { value: new THREE.Vector4(0, -1, 0, .5) }, uSunD: { value: V3(1, 0, 0) }, uSpin: { value: 0 }, uStars: { value: 1 }, uBright: { value: 1 }, uTown: { value: 1 } };
-    this.mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, depthWrite: false, side: THREE.BackSide, uniforms: this.u, vertexShader: 'precision highp float; in vec3 position; uniform mat4 viewMatrix, projectionMatrix; out vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
-      fragmentShader: GLSL + /* glsl */`in vec3 vD; layout(location=0) out vec4 o; uniform vec4 uPl; uniform vec3 uSunD; uniform float uSpin, uStars, uBright, uTown;
-      float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(37., 17.) * i.z + i.xy; return mix(mix(mix(hash(e), hash(e + vec2(1, 0)), f.x), mix(hash(e + vec2(0, 1)), hash(e + 1.), f.x), f.y), mix(mix(hash(e + vec2(37, 17)), hash(e + vec2(38, 17)), f.x), mix(hash(e + vec2(37, 18)), hash(e + vec2(38, 18)), f.x), f.y), f.z); }
-      float fbm(vec3 p, int n){ float a = .5, s = 0.; for(int i = 0; i < n; i++){ s += a * n3(p); p = p * 2.03 + 7.1; a *= .5; } return s; }
-      vec3 stars(vec3 d){ vec3 c = vec3(0.); vec3 a = abs(d); vec2 q; float f; if(a.x > a.y && a.x > a.z){ q = d.yz / a.x; f = d.x > 0. ? 1. : 2.; } else if(a.y > a.z){ q = d.xz / a.y; f = d.y > 0. ? 3. : 4.; } else { q = d.xy / a.z; f = d.z > 0. ? 5. : 6.; }
-        for(int l = 0; l < 2; l++){ float s = l == 0 ? 70. : 190.; vec2 g = q * s + f * 97., i = floor(g), r = fract(g) - .5; float h = hash(i), h2 = hash(i + 31.), w = max(fwidth(g.x) * .9, .05); vec2 of = (vec2(h2, fract(h2 * 71.)) - .5) * .6; float m = pow(h, l == 0 ? 26. : 14.) * (l == 0 ? 5. : 1.2); c += mix(vec3(1., .82, .66), vec3(.72, .84, 1.), fract(h2 * 13.)) * m * smoothstep(w, 0., length(r - of)) * min(1., .012 / (w * w)) * 3.; }
-        float band = exp(-pow(dot(d, normalize(vec3(.35, .8, .48))) * 3.2, 2.)); c += band * (.012 + .05 * pow(fbm(d * 6., 4), 3.)) * vec3(.62, .70, 1.); return c * .5; }
-      void main(){ vec3 d = normalize(vD); vec3 C = normalize(uPl.xyz); float sr = sin(uPl.w), b = dot(d, C), h2 = 1. - b * b, r2 = sr * sr; vec3 c = vec3(0.);
-        float thick = sr * .035; bool hit = b > 0. && h2 < r2;
-        if(hit){ float t = b - sqrt(r2 - h2); vec3 n = normalize(d * t - C), s = n; float cs = cos(uSpin), sn = sin(uSpin); s.xz = mat2(cs, -sn, sn, cs) * s.xz;
-          float day = dot(n, uSunD), mu = max(dot(n, -d), 0.); float px = fwidth(h2) / r2; int oc = px < .002 ? 7 : 5;
-          float land = fbm(s * 2.6 + 3., oc) + .22 * fbm(s * 9., 4) - .60, dry = fbm(s * 5. + 9., 3); vec3 g = mix(mix(vec3(.05, .10, .035), vec3(.26, .19, .10), smoothstep(.40, .62, dry)), vec3(.7, .74, .78), smoothstep(.72, .86, abs(s.y) + .12 * dry)); vec3 sea = vec3(.010, .035, .075); float ln = smoothstep(-.012, .012, land); vec3 al = mix(sea, g, ln);
-          vec3 cq = s * 3.4 + vec3(0., 0., uSpin * .7); float cl = smoothstep(.50, .74, fbm(cq + 1.6 * fbm(cq * 1.3 + 5., 4), oc)); al = mix(al, vec3(.82), cl * .92);
-          float lit = smoothstep(-.10, .28, day); vec3 warm = mix(vec3(1.3, .45, .16), vec3(1.), smoothstep(-.02, .30, day)); c = al * lit * warm * 2.2; vec3 hv = normalize(uSunD - d); c += (1. - ln) * (1. - cl) * pow(max(dot(n, hv), 0.), 90.) * 2.4 * lit * warm;
-          float air = pow(1. - mu, 3.2); c = mix(c, vec3(.26, .50, 1.) * 1.5 * lit * warm, clamp(air * .92 + .07, 0., 1.));
-          vec3 town = normalize(vec3(-.55, .28, .79)); float q = acos(clamp(dot(n, town), -1., 1.)); c += uTown * vec3(1., .66, .30) * step(.62, hash(floor(n.xy * 900.))) * exp(-q * q * 9000.) * (1. - lit) * 1.5;
-        } else { float e = (sqrt(h2) - sr) / thick; if(b > 0. && e < 9.){ vec3 n = normalize(d - C * b); float day = dot(n, uSunD); vec3 warm = mix(vec3(1.4, .42, .14), vec3(.34, .60, 1.), smoothstep(-.05, .42, day)); c += warm * smoothstep(-.22, .35, day) * exp(-e * 1.7) * 2.4 * smoothstep(9., 4., e); c += warm * smoothstep(-.1, .5, day) * exp(-e * .55) * .10 * smoothstep(9., 4., e); } c += stars(d) * uStars * (1. - .0 * r2); 
-          float sd = acos(clamp(dot(d, uSunD), -1., 1.)); c += vec3(1., .93, .82) * (smoothstep(.0052, .0046, sd) * 900. + .02 / (sd * sd * 60. + .02) ); }
-        o = vec4(enc(c * uBright), 1.); }` });
-    this.mesh = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 50; this.mesh.userData.noShadow = true;
+    this.u = { uEnc: ENC, uDawn: { value: 0 }, uTime: { value: 0 } }; const g = new THREE.SphereGeometry(1, 48, 32);
+    this.mesh = new THREE.Mesh(g, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, depthWrite: false, side: THREE.BackSide, uniforms: this.u, vertexShader: 'precision highp float; in vec3 position; uniform mat4 viewMatrix, projectionMatrix; out vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
+      fragmentShader: GLSL + N3 + /* glsl */`in vec3 vD; layout(location=0) out vec4 o; uniform float uDawn, uTime;
+      vec3 stars(vec2 q, float w){ vec3 c = vec3(0.); for(int k = 0; k < 3; k++){ float s = 26. * exp2(float(k) * .9); vec2 g = q * s, i = floor(g); float h = hash(i + float(k) * 37.); if(h > .80){ vec2 p = i + .2 + .6 * vec2(hash(i + 3.1), hash(i + 7.7)); float d = length(g - p), px = max(w * s, .012), r = max(px * 1.1, .045); float b = pow((h - .80) * 5., 5.) * 3.2 + .10; c += mix(vec3(1., .82, .62), vec3(.70, .84, 1.2), hash(i + 1.3)) * b * smoothstep(r, 0., d) * min(1., .003 / (r * r)); } } return c; }
+      void main(){ vec3 d = normalize(vD); float h = d.y; vec2 q = vec2(d.x, d.y) / max(-d.z, .15); float w = length(fwidth(q));
+        vec3 night = mix(vec3(.030, .050, .13), vec3(.006, .012, .045), smoothstep(-.05, .5, h)), dawn = mix(vec3(1.05, .50, .32), mix(vec3(.46, .36, .52), vec3(.10, .17, .40), smoothstep(.10, .55, h)), smoothstep(-.02, .20, h));
+        dawn += vec3(1.2, .55, .22) * exp(-abs(h) * 14.) * smoothstep(1.2, -1.2, q.x) * .8; vec3 c = mix(night, dawn, uDawn);
+        c += stars(q, w) * (1. - uDawn * .92) * smoothstep(-.02, .1, h); c += vec3(.10, .12, .22) * pow(fbm(q * 2.2 + vec2(0., q.x * .7)), 3.) * (1. - uDawn);
+        // the ring: it rises out of one horizon and comes down behind the other
+        float x = q.x + .52, y = q.y + .9; float R = length(vec2(x * .62, y * .30)); float band = abs(R - .60); float ww = .0040 + .019 * smoothstep(1.1, -.1, q.y); float aa = max(fwidth(R), .0008); float m = smoothstep(ww + aa, ww - aa, band) * smoothstep(-.02, .10, h);
+        float along = atan(y * .30, x * .62), day = smoothstep(-.1, .25, sin(along * 3. + 1.2)); vec2 lq = vec2(along * 95., (R - .60) * 120.); float land = smoothstep(.46, .54, fbm(lq)), cl = smoothstep(.50, .72, fbm(lq * 2.3 + 9.)); vec3 g = mix(vec3(.075, .15, .27), mix(vec3(.15, .21, .13), vec3(.33, .29, .21), fbm(lq * 1.7 + 4.)), land); g = mix(g, vec3(.72, .76, .82), cl * .7); g *= .55 + .45 * smoothstep(1., .45, band / ww);
+        float city = step(.86, n2(lq * 9.)) * land * (1. - day); vec3 ring = g * mix(.05, .62, day) + vec3(1., .72, .38) * city * .45; ring *= mix(1., .82, uDawn); c = mix(c, ring + c * uDawn * .45, m * .96); c += vec3(.25, .42, .75) * exp(-max(band - ww, 0.) * 190.) * .06 * smoothstep(0., .1, h) * (1. - m);
+        c = mix(c, c * .75 + dawn * .10, smoothstep(.45, .75, fbm(vec2(q.x * 1.3 + uTime * .004, q.y * 6.))) * .5 * smoothstep(.5, .05, h)); o = vec4(enc(max(c, 0.)), 1.); }` }));
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = -10; this.mesh.userData.noShadow = true;
   }
-  /** c: direction to the planet's centre, half: its angular radius, s: direction to the sun (web axes) */
-  set(c, half, s, o = {}) { this.u.uPl.value.set(c.x, c.y, c.z, half); this.u.uSunD.value.copy(s).normalize(); this.u.uSpin.value = o.spin ?? .4; this.u.uStars.value = o.stars ?? 1; this.u.uBright.value = o.bright ?? 1; this.u.uTown.value = o.town ?? 0; }
 }
-/** the top of the water: ripples, the reflected room, see-through where you look down */
-export class Water {
-  constructor(shared, room, z, half, len) {
-    this.u = { ...room.u, uEnc: ENC, uTime: shared.uTime, uEye: shared.uEye, uRefl: shared.uRefl, uRes: shared.uRes, uLampP: shared.uLampP, uLampC: shared.uLampC, uZ: { value: z }, uCalm: { value: 1 } };
-    this.mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: this.u, vertexShader: 'precision highp float; in vec3 position; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: GLSL + /* glsl */`in vec3 vP; layout(location=0) out vec4 o; uniform float uTime, uCalm; uniform vec3 uEye, uLampP, uLampC; uniform sampler2D uRefl; uniform vec2 uRes;
-      vec2 rip(vec2 p){ vec2 g = vec2(0.); float a = .010; mat2 r = mat2(.8, .6, -.6, .8); vec2 q = p * .9; for(int i = 0; i < 5; i++){ float w = uTime * (.35 + .12 * float(i)); g += a * vec2(cos(q.x + w + sin(q.y * .7 + w * .6)), cos(q.y * 1.1 - w * .8 + sin(q.x * .8))); q = r * q * 1.83 + 1.7; a *= .74; } return g; }
-      void main(){ vec3 d = uEye - vP; float L = length(d); vec3 V = d / L; vec2 g = rip(vP.xz) * uCalm; vec3 N = normalize(vec3(g.x, 1., g.y)); float F = .02 + .98 * pow(1. - max(dot(N, V), 0.), 5.); vec2 s = gl_FragCoord.xy / uRes; float at = 1. / (1. + .06 * L); vec3 c = textureLod(uRefl, clamp(s + vec2(g.x, g.y * 1.6) * 2.2 * at, .002, .998), clamp(L * .02, 0., 2.)).rgb;
-        vec3 l = uLampP - vP; float d2 = dot(l, l); l /= sqrt(d2); vec3 h = normalize(l + V); float sp = pow(max(dot(N, h), 0.), 700.) * 60. / (d2 + .2); c = c * F + uLampC * sp * .05; o = vec4(c * F / (F + uEnc * max(c.r, max(c.g, c.b)) + 1e-4), F); }` });
-    const g = new THREE.PlaneGeometry(half * 2, len); g.rotateX(-Math.PI / 2); this.mesh = new THREE.Mesh(g, this.mat); this.mesh.position.set(0, z, -len / 2); this.mesh.userData.noShadow = this.mesh.userData.noMirror = true; this.mesh.renderOrder = 60;
+/** the face of the cut: earth with the museum's outlines cut through it */
+export function earth(L) {
+  L.rooms.stairs = L.rooms.stairs.map(([x, y]) => [Math.max(x, -13.94), y]);       // the bedroom ends at -14: the two holes must not touch
+  const g = L.ground, s = new THREE.Shape(); s.moveTo(g[0][0], -42); s.lineTo(g.at(-1)[0], -42); for (let i = g.length - 1; i >= 0; i--) s.lineTo(g[i][0], g[i][1]); s.closePath(); const G = new THREE.Group(), all = Object.values(L.rooms); for (const r of all) s.holes.push(new THREE.Path(r.map(p => new THREE.Vector2(p[0], p[1])).reverse()));
+  const u = { uEnc: ENC, uSky: { value: V3(.10, .13, .24) }, uTime: { value: 0 }, uGlow: { value: 1 } };
+  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: u, vertexShader: 'precision highp float; in vec3 position; in vec2 rim; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec3 vP; out vec2 vR; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vR = rim; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: GLSL + N3 + /* glsl */`in vec3 vP; in vec2 vR; layout(location=0) out vec4 o; uniform vec3 uSky; uniform float uGlow;
+    float top(float x){ float t = smoothstep(-95., 34., x), u = smoothstep(70., 125., x); return 80. + 17.2 * t - 9. * u; }
+    void main(){ vec2 p = vP.xy; float w = length(fwidth(p));
+      if(vR.x > .5){ float e = vR.y; vec3 c = mix(vec3(.62, .55, .45), vec3(.80, .74, .63), smoothstep(.0, .5, e)); c *= .92 + .16 * n2(p * 1.7); float j = abs(fract((p.x + p.y) * .42) - .5); c *= 1. - .35 * smoothstep(.02 + w, .0, j) * step(w, .3); o = vec4(enc(c * (uSky * 2.0 + vec3(.13, .10, .07) * uGlow)), 1.); return; }
+      float d = top(p.x) - p.y, wob = fbm(p * .045) * 9. + fbm(p * .22) * 1.6; float s = d + wob - 4.5; vec3 c;
+      float b = s / 7.; float i = floor(b), f = fract(b); vec3 A = vec3(.115, .072, .046), B = vec3(.20, .125, .072), C = vec3(.145, .125, .115), D = vec3(.24, .17, .11); float k = hash(vec2(i, 3.)); c = k < .25 ? A : k < .5 ? B : k < .75 ? C : D; float k2 = hash(vec2(i + 1., 3.)); vec3 c2 = k2 < .25 ? A : k2 < .5 ? B : k2 < .75 ? C : D; c = mix(c, c2, smoothstep(.96 - w * .3, 1., f));
+      c *= .82 + .36 * fbm(vec2(p.x * .5, s * 3.)); c *= 1. - .30 * smoothstep(.10, .0, abs(f - .5) ) * hash(vec2(i, 9.)) ;
+      // stones, with their own light and dark sides
+      for(int q = 0; q < 3; q++){ float sc = q == 0 ? .28 : q == 1 ? .8 : 2.1; vec2 g = p * sc + float(q) * 17., ii = floor(g); float best = 9.; vec2 bd = vec2(0.); float bh = 0.; for(int a = -1; a <= 1; a++) for(int e = -1; e <= 1; e++){ vec2 n = ii + vec2(a, e); float h = hash(n + 5.); if(h > .24) continue; vec2 cc = n + .3 + .4 * vec2(hash(n + 1.), hash(n + 2.)); vec2 v = g - cc; float an = h * 18.; v = mat2(cos(an), -sin(an), sin(an), cos(an)) * v; v.y *= 1.5 + h; float r = pow(pow(abs(v.x), 2.6) + pow(abs(v.y), 2.6), .3846) / (.13 + .95 * h * h * 4.) * (1. + .13 * sin(atan(v.y, v.x) * 2. + h * 70.) + .05 * sin(atan(v.y, v.x) * 3. + h * 190.)); if(r < best){ best = r; bd = g - cc; bh = h; } }
+        float aa = clamp(w * sc * 2.2, .02, 1.); float m = smoothstep(1. + aa, 1. - aa, best) * smoothstep(1.2, .3, w * sc); vec3 st = mix(vec3(.24, .22, .21), vec3(.36, .30, .23), hash(vec2(bh * 90., 1.))) * (.72 + .55 * clamp(bd.y * 1.6, -.6, .8)); c = mix(c, st, m); c *= 1. - .35 * smoothstep(1.35, 1., best) * (1. - m) * smoothstep(1.2, .3, w * sc); }
+      // roots and dark soil under the snow
+      float soil = smoothstep(4.2, 1.0, d + fbm(p * .5) * 2.); c = mix(c, vec3(.052, .034, .024), soil); float rt = abs(fbm(vec2(p.x * .55, p.y * .16)) - .5); c = mix(c, vec3(.17, .11, .07), smoothstep(.020, .008, rt) * smoothstep(8.5, 1., d) * .8);
+      float snow = smoothstep(.75, .55, d + .3 * fbm(p * 1.3)); c = mix(c, vec3(.80, .84, .92), snow);
+      c *= exp(-max(d - 40., 0.) * .010); o = vec4(enc(c * (uSky * 2.2 + vec3(.085, .06, .04) * uGlow)), 1.); }` });
+  // before a room has arrived, its hole in the hill is only dark
+  G.blind = {}; for (const [n, q] of Object.entries(L.rooms)) { const m = G.blind[n] = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(q.map(p => new THREE.Vector2(p[0], p[1])))), new THREE.MeshBasicMaterial({ color: 0x05060a })); m.position.z = .10; G.add(m); }
+  const geo = new THREE.ShapeGeometry(s, 1); geo.setAttribute('rim', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2)); const face = new THREE.Mesh(geo, mat); face.position.z = .16; G.add(face);
+  for (const [name, r] of Object.entries(L.rooms)) {        // a dressed stone edge round every room
+    const T = name === 'hall' ? 1.3 : name === 'stairs' ? .32 : .8, n = r.length; let area = 0; for (let i = 0; i < n; i++) { const a = r[i], b = r[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; } const sg = area > 0 ? 1 : -1, out = i => { const a = r[(i - 1 + n) % n], b = r[i], c = r[(i + 1) % n]; let x1 = b[1] - a[1], y1 = a[0] - b[0], x2 = c[1] - b[1], y2 = b[0] - c[0]; const l1 = Math.hypot(x1, y1) || 1, l2 = Math.hypot(x2, y2) || 1; let x = x1 / l1 + x2 / l2, y = y1 / l1 + y2 / l2; const l = Math.hypot(x, y) || 1; x /= l; y /= l; const k = Math.min(1.5, 1 / Math.max(.5, x * x1 / l1 + y * y1 / l1)); return [b[0] + x * T * k * sg, b[1] + y * T * k * sg]; };
+    const P = [], R = [], I = []; for (let i = 0; i < n; i++) { const a = r[i], b = out(i); P.push(a[0], a[1], .16, a[0], a[1], .5, b[0], b[1], .5, b[0], b[1], .16); R.push(1, 0, 1, 0, 1, 1, 1, 1); const j = (i + 1) % n; for (let k = 0; k < 3; k++) I.push(i * 4 + k, j * 4 + k, i * 4 + k + 1, j * 4 + k, j * 4 + k + 1, i * 4 + k + 1); }
+    const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); e.setAttribute('rim', new THREE.BufferAttribute(new Float32Array(R), 2)); e.setIndex(I); G.add(new THREE.Mesh(e, mat));
   }
+  return { group: G, u };
 }

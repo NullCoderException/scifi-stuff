@@ -19,7 +19,7 @@ export class Room {
     const mats = [...new Set(Object.keys(room.maps).map(k => k.split('_')[0]))], tex = {}; await Promise.all(mats.flatMap(k => L.map(async l => { tex[k + l] = await image(`${url}${k}_${l}${s}.webp`); opt.tick?.(); })));
     const P = await Promise.all(room.probes.flatMap((p, i) => L.map(async l => [i, l, await image(`${url}p${i}_${l}.webp`)]))); opt.tick?.();
     r.cubes = room.probes.map(() => []); for (const [i, l, t] of P) { r.cubes[i][L.indexOf(l)] = probeCube(renderer, t, room.panos[i][l]); t.dispose(); }
-    const pad = a => Array.from({ length: NLAY }, (_, i) => a[i]?.texture || nocube), pr = i => room.probes[Math.min(i, room.probes.length - 1)], corner = (f) => [0, 1].map(i => { const p = pr(i), a = web(p.lo), b = web(p.hi); return f(a, b); });
+    const pad = a => Array.from({ length: NLAY }, (_, i) => a[i]?.texture || nocube), pr = i => (room.probes[Math.min(i, room.probes.length - 1)] || { pos: [0, 0, 0], lo: [-1, -1, -1], hi: [1, 1, 1] }), corner = (f) => [0, 1].map(i => { const p = pr(i), a = web(p.lo), b = web(p.hi); return f(a, b); });
     const v3 = f => V3(...[0, 1, 2].map(i => L[i] ? f(L[i]) || 1 : 1));
     r.k = Array(NLAY).fill(1); r.k2 = Array(NLAY).fill(0); r.wave = Array.from({ length: NLAY }, () => new THREE.Vector4(0, 0, 1, 1)); r.front = Array.from({ length: NLAY }, () => new THREE.Vector2(-1e6, 0)); r.glow = Array.from({ length: NGLOW }, () => V3());
     for (const g of Object.values(room.glow)) r.glow[g.i].set(g.web, Math.max(0, L.indexOf(g.layer)), 0); r.glowOf = n => r.glow[room.glow[n].i]; r.kinds = o => { for (const n in o) if (room.glow[n]) r.glowOf(n).z = o[n]; };

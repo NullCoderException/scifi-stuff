@@ -271,7 +271,7 @@ class Room:
                     o.data.uv_layers.active = o.data.uv_layers['uv1']; bpy.ops.object.bake(type='DIFFUSE', target='IMAGE_TEXTURES', margin=0, uv_layer='uv1')
                     a = np.empty(res * res * 4, np.float32); im.pixels.foreach_get(a); np.save(f'{self.dir}/lm_{k}_{L}.npy', a.reshape(res, res, 4).astype(np.float16)); bpy.data.images.remove(im)
                 print(f'[{self.name}] baked {k}/{L} {time.time() - t:.0f}s', flush=True)
-    def panoramas(self, size=768, spp=192):
+    def panoramas(self, size=256, spp=64):
         s = self.scene; c = bpy.data.cameras.new('pano'); c.type = 'PANO'; c.panorama_type = 'EQUIRECTANGULAR'; c.clip_start = .02; c.clip_end = 5000; o = bpy.data.objects.new('pano', c); s.collection.objects.link(o); s.camera = o
         s.render.resolution_x, s.render.resolution_y = size * 2, size; s.cycles.samples = spp; s.cycles.use_denoising = True; s.cycles.denoiser = 'OPENIMAGEDENOISE'; s.render.image_settings.file_format = 'OPEN_EXR'; s.render.image_settings.color_depth = '16'
         for i, p in enumerate(self.probes):

@@ -4,8 +4,8 @@ def panel_door(r, w, h, tint, mat='paintmetal', knob=1, glass=False):
     """a cabinet front, face on y=0, origin at bottom left"""
     r.box((w / 2, .010, h / 2), (w - .006, .020, h - .006), mat, tint, .004); r.box((w / 2, -.004, h / 2), (w - .10, .010, h - .10), mat, tint, .006)
     if knob: r.lathe_at((w - .035 if knob > 0 else .035, -.012, h * .82), [(0, 0), (.006, 0), (.006, .012), (.013, .018), (.012, .028), (0, .031)], 'brass', rot=(pi / 2, 'X'))
-def lathe_at(self, c, prof, mat, tint=(1, 1, 1), n=20, rot=None, light=None, angle=.7):
-    with self.at(T(*c), Rot(*rot) if rot else Matrix()): return self.lathe(prof, mat, tint, n=n, light=light, angle=angle)
+def lathe_at(self, c, prof, mat, tint=(1, 1, 1), n=20, rot=None, light=None, angle=.7, **k):
+    with self.at(T(*c), Rot(*rot) if rot else Matrix()): return self.lathe(prof, mat, tint, n=n, light=light, angle=angle, **k)
 Room.lathe_at = lathe_at
 def counter(r, L, tint, top='travertine', toptint='#e8ddc8', h=.90, d=.60, n=3, drawers=True):
     """along +x from the origin, back at y=d"""
