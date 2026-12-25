@@ -3,7 +3,7 @@ Several takes of each phrase; a speech recogniser reads them back and the most f
 import json, os, re, sys, time, torch, numpy as np, soundfile as sf
 from difflib import SequenceMatcher
 from pathlib import Path
-HERE = os.path.dirname(os.path.abspath(__file__)); M = HERE + '/models'; V = sys.argv[1] if len(sys.argv) > 1 else 'bm_george'; ONLY = sys.argv[2:]; OUT = f'{HERE}/work/raw/{V}'; os.makedirs(OUT, exist_ok=True)
+HERE = os.path.dirname(os.path.abspath(__file__)); M = HERE + '/models'; V = sys.argv[1] if len(sys.argv) > 1 else 'bf_emma'; ONLY = sys.argv[2:]; OUT = f'{HERE}/work/raw/{V}'; os.makedirs(OUT, exist_ok=True)
 S = json.load(open(HERE + '/../src/story.json')); REF = f'{HERE}/work/audition/k_{V}_arrive.wav'
 # how much feeling is left, room by room
 MOOD = dict(hall=(.50, .35, .72), street=(.52, .35, .72), orchard=(.45, .38, .70), cistern=(.28, .45, .60), stacks=(.38, .42, .66), bridge=(.44, .40, .70), cupboard=(.38, .45, .66))
