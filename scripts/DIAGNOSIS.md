@@ -4,7 +4,7 @@ Read on 25 December 2026: every line of the four chapters and the cover. One fre
 
 ## The short version
 
-The ship is the main problem. The letters mostly work. One Slow Thought has a handful of knotty sentences. The Last Baseline's draft is already plain and needs only a light pass.
+The ship is the main problem. The letters have good voices, but the set-up and the sums lose people. One Slow Thought has a handful of knotty sentences. The Last Baseline's draft is already plain and needs only a light pass.
 
 A different model may help, but the old brief caused much of this, so a new model given the old brief would probably go the same way. It listed about thirty banned phrases and constructions, told the writer to cut any sentence that could be cut and to reveal things sideways, and named three very dry novelists to imitate. The safest way to satisfy all that is to be clipped and oblique. `BRIEF.md` replaces it.
 
@@ -44,7 +44,15 @@ Limits, from the chapter's own thread:
 
 ## Forty Thousand Years of Mail
 
-Keep the letters' voices. The fixes are where the sums get in the way:
+Keep the letters' voices. Two fresh readers disagreed about how much is wrong: one found most of it natural, and another, run by the chapter's own thread, marked about 90 places. They agree on the sums. The second reader's biggest points, which I share after rereading:
+
+- The first letter never says that these are ships, or where they are going.
+- Nobody says plainly whose ship is faster, or that his clock runs about three times as fast as hers.
+- No line says that he was late because he went back for the tree. The player sees the tree in his cabin from the start, so let the player in on it.
+- Half an hour on the timetable turns into 22 days on the platform, and nobody explains why.
+- Her last letter is written on the first day but shown after 21 days of waiting. Move it before the falling letters.
+
+Particular lines:
 
 - ines1: "The other way it's three times and then another sixty-seven days, for the half hour." The hardest sentence in the chapter. Also "Then I did the last one", where "one" is unclear.
 - dov2 and ines2: the set in the lounge, where three years of Farrow pass each day. Both mentions needed rereading.
@@ -52,7 +60,7 @@ Keep the letters' voices. The fixes are where the sums get in the way:
 - ines4: "and do you need a hand with anything" changes speaker halfway through a sentence.
 - Sundays, year 9: "I'll tell you what of one day."
 
-Sunday entries that hint at the tree are meant to be guessed, and the reader guessed them. The speeds, dates and ages come from `mail/src/physics.js` and can't move.
+Sunday entries that hint at the tree can stay as hints once the letters are clear. The speeds, dates and ages come from `mail/src/physics.js` and can't move.
 
 ## One Slow Thought
 
