@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Forty Thousand Years of Mail</title>
+<meta name="claude:search" content="An interactive 3D science fiction story told in letters between two people on ships travelling at nearly the speed of light. Read each letter by hand in its writer's lamplit cabin, look around the room, then post it and watch a harbour town age for centuries before the answer. Built on real special relativity, with a generated score. Warm, cinematic, similar to an illustrated epistolary novel.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Nothing+You+Could+Do&family=Overpass:wght@300;400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body class="title">
+<canvas id="view" aria-label="A ship's cabin with one round window"></canvas>
+<div id="things"></div>
+<header><b id="who"></b><span id="when"></span></header>
+<div id="year" aria-hidden="true"><span>Farrow, year</span><b></b></div>
+<div id="log" aria-live="polite"><time></time><p></p></div>
+<div id="note" aria-live="polite"></div>
+<div id="read" class="unseen" aria-live="polite"></div>
+<div id="clock"></div>
+<footer><button id="look">Look around</button><button id="next">Turn over</button></footer>
+<nav><button id="chapters" aria-expanded="false">Letters</button><button id="sound">Sound on</button></nav>
+<div id="index" hidden></div>
+<main id="intro">
+  <h1>Forty Thousand Years of Mail</h1>
+  <div id="loading"><div><i id="loadbar"></i></div><span id="loadword">Loading</span></div>
+  <div id="start"><button id="begin">Begin</button><p>Eight letters, about fifteen minutes. Best with sound.</p><p id="shelf">A chapter of <a href="https://claude.ai/artifact/TP2enbUzjdn4scqhma2eSq" target="_blank" rel="noopener">Small Stories from a Very Large Place</a></p></div>
+</main>
+<section id="end" hidden></section>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
