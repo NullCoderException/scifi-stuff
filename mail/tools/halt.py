@@ -109,8 +109,8 @@ def door():                                                          # frame, si
     x = -7.42; y = 6.2
     for s in (-1, 1): box((x - .05, y + s * 1.02, 1.42), (.5, .16, 2.9), trim, .03)
     box((x - .05, y, 2.92), (.5, 2.2, .16), trim, .03); box((x - .35, y, -.02), (1.5, 1.9, .06), trim, .01)
-def inside():                                                        # the first yard of a corridor
-    y0, y1, z1, x0, x1 = 5.25, 7.15, 2.85, -7.35, -3.6; box(((x0 + x1) / 2, 6.2, -.02), (x1 - x0, 1.9, .06), oak, 0); box(((x0 + x1) / 2, 6.2, z1 + .02), (x1 - x0, 1.9, .04), cream, 0); box((x1, 6.2, 1.42), (.04, 1.9, z1), cream, 0)
+def inside():                                                        # the first yard of a corridor. Its floor starts where the sill ends and sits 6 mm lower, or the two flicker
+    y0, y1, z1, x0, x1 = 5.25, 7.15, 2.85, -7.35, -3.6; box(((-7.04 + x1) / 2, 6.2, -.026), (x1 + 7.04, 1.9, .06), oak, 0); box(((x0 + x1) / 2, 6.2, z1 + .02), (x1 - x0, 1.9, .04), cream, 0); box((x1, 6.2, 1.42), (.04, 1.9, z1), cream, 0)
     for y in (y0, y1): box(((x0 + x1) / 2, y, 1.42), (x1 - x0, .04, z1), cream, 0); box(((x0 + x1) / 2, y + (.03 if y == y0 else -.03), .5), (x1 - x0, .02, 1.0), green, .004); box(((x0 + x1) / 2, y + (.05 if y == y0 else -.05), 1.02), (x1 - x0, .05, .05), oak, .004)
     lathe([(0, .10), (.16, .08), (.20, 0)], (-5.0, 6.2, z1 - .02), glow, 24, (math.pi, 0, 0)); box((x1 - .04, 6.2, 1.05), (.05, .9, 2.1), oak, .01); lathe([(0, .03), (.20, .025), (.22, 0)], (x1 - .07, 6.2, 1.55), glow, 28, (0, -math.pi / 2, 0))
 
