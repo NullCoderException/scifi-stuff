@@ -18,7 +18,7 @@ export function ribbons(edges, { width = 0.02, minPx = 1.1, vert = '', frag, uni
       vec3 bend(float t){ vec3 d=aB-aA; float l=length(d); vec3 k=normalize(cross(d,vec3(sin(aS.x*40.),cos(aS.x*23.),sin(aS.x*71.)))); return mix(aA,aB,t)+k*l*.13*sin(t*3.14159); }
       void main(){ vT=position.x; vX=position.y; vS=aS; vL=length(aB-aA); vec3 a=bend(position.x),b=bend(position.x+.02); vP=a;
         vec4 v=modelViewMatrix*vec4(a,1.),v2=modelViewMatrix*vec4(b,1.); float d=length(v.xyz); float w=${width.toFixed(5)}*aS.y,mn=d*uPix*${minPx.toFixed(2)}; vI=min(1.,w/mn);
-        vec3 s=normalize(cross(v2.xyz-v.xyz,v.xyz)); v.xyz+=s*position.y*max(w,mn); gl_Position=projectionMatrix*v; ${vert} }`,
+        vec3 s=normalize(cross(v2.xyz-v.xyz,v.xyz)); v.xyz+=s*position.y*clamp(w,mn,mn*3.2); gl_Position=projectionMatrix*v; ${vert} }`,
     fragmentShader: `precision highp float; varying float vT,vX,vL,vI; varying vec2 vS; varying vec3 vP; uniform float uTime,uThought,uFade,uS; void main(){ float e=1.-vX*vX; ${frag} }`,
   });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; return mesh;

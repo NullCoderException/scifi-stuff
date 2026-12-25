@@ -42,7 +42,7 @@ async function build() {
   const back = buildBackdrop(quality), cr = new THREE.WebGLCubeRenderTarget(phone ? 512 : 1024, { type: THREE.HalfFloatType }), cc = new THREE.CubeCamera(0.1, 10, cr); cc.update(renderer, back.scene); cube = cr.texture;
   say('Asking eleven million suns', 0.70); await pause(); const hole = buildHole(cube);
   say('Weaving the swarm', 0.76); await pause(); const swarm = buildSwarm(quality); ship = buildShip(quality);
-  ship.origin.copy(place(7.35, 0.30, 0.17, 0.42)); { const q = new THREE.Quaternion(), p = new THREE.Vector3(); viewAt(7.35, p, q); ship.ship.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.24, -0.55, 0.05))); }
+  ship.origin.copy(place(7.35, 0.30, 0.20, 0.24)); { const q = new THREE.Quaternion(), p = new THREE.Vector3(); viewAt(7.35, p, q); ship.ship.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.30, -0.62, 0.10))); }
   say('Sorting the post', 0.82); await pause(); const mail = buildMail(quality); mail.nebula.position.copy(place(17.55, 0.42, -0.08, 1.02).divideScalar(LY));
   say('Counting everyone', 0.90); await pause(); const gal = buildGalaxy(renderer, quality); gal.setAnswer(place(21.02, -0.62, 0.62, 9).normalize().multiplyScalar(2600));
   layers = { back, gal, mail, hole, swarm, ship };
@@ -55,7 +55,7 @@ function resize(w = innerWidth, h = innerHeight, dpr = null) {
   const cap = phone ? 1.1e6 : 3.0e6; let d = dpr ?? Math.min(devicePixelRatio || 1, 2); if (dpr === null) d = Math.min(d, Math.sqrt(cap / (w * h))) * scale;
   W = Math.max(2, Math.round(w * d)); HH = Math.max(2, Math.round(h * d)); renderer.setPixelRatio(1); renderer.setSize(W, HH, false); post.size(W, HH); cam.aspect = w / h; G.uDpr.value = Math.max(1, HH / 900); st.w = w; st.h = h; drawRuler();
 }
-const EXPOSURE = [[-0.1, 1.05], [0.6, 1.25], [1.36, 2.5], [3.5, 2.5], [5, 2.3], [7.3, 2.1], [8.6, 1.45], [9.8, 1.25], [11, 1.1], [11.7, 0.95], [12.8, 1.1], [13.6, 1.0], [14.6, 1.5], [15.7, 1.7], [17.5, 1.35], [19, 1.1], [21, 1.25], [22, 1.3]];
+const EXPOSURE = [[-0.1, 1.05], [0.6, 1.25], [1.36, 2.5], [3.5, 2.5], [5, 2.3], [7.3, 2.1], [8.6, 1.45], [9.8, 1.25], [11, 1.1], [11.7, 0.95], [12.8, 1.1], [13.6, 1.0], [14.6, 1.5], [15.7, 1.7], [17.5, 1.35], [18.7, 1.0], [19.6, .55], [21, 1.25], [22, 1.3]];
 const curve = (T, s) => { let i = 0; while (i < T.length - 2 && s > T[i + 1][0]) i++; return lerp(T[i][1], T[i + 1][1], smooth(T[i][0], T[i + 1][0], s)); };
 const fade = (L, o) => L.scene.traverse(m => { if (m.material?.uniforms?.uFade) m.material.uniforms.uFade.value = o; });
 

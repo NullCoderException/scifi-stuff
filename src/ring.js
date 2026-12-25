@@ -18,9 +18,9 @@ function valley(x, z) {
   const off = Math.abs(z - mz);
   const wall = smooth(620, 6800, off + 420 * noise2(x / 1900, z / 1900));
   const peaks = ridged2(x / 6100 + 4.2, z / 6100 + 1.7, 8);
-  let h = -58 + 20 * fbm2(x / 720, z / 720, 5);
-  h += wall * (420 + 3100 * peaks * peaks * 1.5) + smooth(300, 2400, off) * 190 * (0.45 + fbm2(x / 1300 + 9, z / 1300, 4));
-  h += smooth(-150, -3500, x) * 260;
+  let h = -61 + 15 * fbm2(x / 900, z / 900, 5);
+  h += wall * (420 + 3100 * peaks * peaks * 1.5) + smooth(210, 2300, off) * 230 * (0.45 + fbm2(x / 1300 + 9, z / 1300, 4));
+  h += smooth(260, -900, x) * 34 + smooth(-150, -3500, x) * 240;
   h += smooth(9000, 30000, x) * 40;
   const knoll = 1 - smooth(26, 430, r + 60 * noise2(x / 130, z / 130) * smooth(20, 90, r));
   const drift = 0.9 * fbm2(x / 26, z / 26, 3) * smooth(9, 40, r) - 0.012 * Math.max(0, r - 8);
@@ -46,7 +46,7 @@ export function groundHeight(x, z) {
     }
     const ww = c * 9000;
     const mm = smooth(0.05, 0.4, fbm2(x / 2.6e6 + 3, z / 2.6e6, 4) + 0.18 * Math.exp(-((r / 3e5) ** 2)));
-    const g = ww > 0 ? Math.min(ww, 1500) * 0.4 + mm * smooth(0, 500, ww) * 4200 * ridged2(x / 3.1e4, z / 3.1e4, 5) : 0;
+    const g = ww > 0 && r < 4e6 ? (1 - smooth(4e5, 4e6, r)) * (Math.min(ww, 1500) * 0.4 + mm * smooth(0, 500, ww) * 4200 * ridged2(x / 3.1e4, z / 3.1e4, 5)) : 0;
     h = lerp(g, h, near); w = lerp(ww, w, near);
   }
   const rim = smooth(HW * 0.9925, HW * 0.999, Math.abs(z));
@@ -126,7 +126,7 @@ vec3 backOfRing(float foot){
     float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y)); col*=mix(.55,1.,smoothstep(.0,.05,e));
     lights+=step(.93,hsh)*smoothstep(.2,.0,abs(f.y-.5))*.5; }
   float keel=smoothstep(.985,1.,cos(p.y/HW*3.14159*6.)); col+=keel*.10;
-  return col*(sun*2.2+.006)+vec3(1.,.66,.32)*(lights*.28+keel*.12);
+  return col*(sun*1.15+.006)+vec3(1.,.66,.32)*(lights*.34+keel*.20);
 }
 void main(){
   vec2 p=vP.xy; float r=length(p);
@@ -140,7 +140,8 @@ void main(){
   float local=1.-smoothstep(1.6e4,7e4,r);
   float top=min(.15*max(abs(p.x),abs(p.y)),exp2(25.));
   float j0=log2(max(top,1.));
-  vec3 cont=windowed(p,max(top,4096.),foot,.62);
+  vec2 bend=(vec2(vnoise(p/1.1e7),vnoise(p/1.1e7+31.))-.5)*1.1e7*smoothstep(2e6,2e7,r)+(vec2(vnoise(p/1.7e6),vnoise(p/1.7e6+31.))-.5)*1.5e6*smoothstep(4e5,4e6,r);
+  vec3 cont=windowed(p+bend,max(top,4096.),foot,.44);
   float amp=.21*exp2((min(j0,25.)-25.)*.62)*9000.*2.;
   float w=mix(vP.w+cont.x*amp, vP.w+(vnoise(p/40.)+vnoise(p/9.)-1.)*3., local);
   float land=smoothstep(-1.,1.,w/max(fwidth(w),1e-3));
@@ -156,7 +157,7 @@ void main(){
 
   // --- colour
   vec3 biome=windowed(p*.77+91.,clamp(top*2.,3e4,3e7),foot,.5);
-  float dry=smoothstep(-.35,.55,biome.x), cold=smoothstep(.25,.95,abs(p.y)/HW+biome.x*.22);
+  float dry=smoothstep(-.35,.55,biome.x), cold=smoothstep(.60,1.10,abs(p.y)/HW+biome.x*.22);
   float winter=max(1.-smoothstep(2e5,3.5e6,r+biome.x*9e5),cold*.9);
   vec3 veg=mix(vec3(.045,.095,.040),vec3(.27,.20,.105),dry);
   veg=mix(veg,vec3(.20,.19,.17),smoothstep(.10,.42,steep+vP.z/9000.));
@@ -165,7 +166,7 @@ void main(){
   float rock=smoothstep(.20,.42,slopeN+det.x*.05)*smoothstep(60.,900.,r);
   vec3 winterCol=mix(snow,vec3(.085,.090,.105),rock);
   float forest=smoothstep(.02,.30,vnoise(p/310.)+vnoise(p/77.)*.5-.62)*smoothstep(120.,420.,r)*(1.-smoothstep(500.,1500.,vP.z+det.x*160.))*(1.-rock);
-  forest*=1.-smoothstep(3e4,2e5,r);
+  forest*=(1.-smoothstep(3e4,2e5,r))*(1.-smoothstep(12.,60.,foot));
   winterCol=mix(winterCol,vec3(.028,.043,.050)*(1.+.8*vnoise(p/9.)),forest*.9);
   vec3 alb=mix(veg,winterCol,winter);
   alb*=1.+det.x*.16;
@@ -199,7 +200,7 @@ void main(){
     sky=mix(sky,vec3(.010,.018,.034),(1.-smoothstep(ridge*.75,ridge,rr.y))*open*local);
     float glaze=smoothstep(.45,.75,fbm(wp/230.))*.55+.05;             // snow lying on the ice
     vec3 ice=mix(vec3(.006,.013,.020)+sky*mix(fres,1.,.12),snow*vec3(.07,.11,.18),glaze*(1.-fres*.7));
-    vec3 deep=mix(vec3(.004,.016,.040),vec3(.010,.060,.085),smoothstep(-900.,0.,w));
+    vec3 deep=mix(vec3(.010,.055,.130),vec3(.035,.200,.230),smoothstep(-700.,0.,w)); deep*=mix(.45,1.,day);
     float gl=pow(max(dot(normalize(reflect(V,vUp)),uSun),0.),120.)*day;
     vec3 sea=deep*(sunCol*max(upS,0.)*1.3+.05)*day+deep*.10+sunCol*gl*1.4+fres*vec3(.05,.10,.19)*(day+.05)*.6;
     col=mix(mix(sea,ice,frz),col,land);
@@ -207,11 +208,12 @@ void main(){
   // --- people: webs of light at every size, on the night side
   if(r>6e3){
     float web=0.,glow=0.; float k=max(log2(foot*42.),9.5),kf=floor(k),ff=k-kf;
-    for(int i=0;i<4;i++){ float c=exp2(kf+float(i)*1.5); if(c>3e7) break; float ww=(i==0?1.-ff:(i==3?ff:1.));
-      vec2 q=p/c+float(i)*13.7+kf*.0; float a=abs(vnoise(q)-.5),b=abs(vnoise(q*1.7+31.)-.5);
+    for(int i=0;i<5;i++){ float jj=kf+float(i),c=exp2(jj); if(c>6e6) break; float ww=(i==0?1.-ff:(i==4?ff:1.))*.62;
+      vec2 q=p/c+mod(jj,7.)*13.7; float a=abs(vnoise(q)-.5),b=abs(vnoise(q*1.7+31.)-.5);
       float dens=smoothstep(.46,.80,vnoise(q*.27+5.)); 
-      web+=ww*dens*(pow(max(0.,1.-a*9.),6.)*.55+pow(max(0.,1.-b*8.),8.)*.8+smoothstep(.70,.92,vnoise(q*.6+9.))*.5*step(.4,hash12(floor(q*7.)))); }
+      web+=ww*dens*(pow(max(0.,1.-a*15.),5.)*.75+pow(max(0.,1.-b*13.),6.)*.95+pow(vnoise(q*7.),5.)*smoothstep(.55,.85,vnoise(q*.9+9.))*1.6); }
     float up=mix(land,1.,.05)*(1.-rim)*smoothstep(6e3,4e4,r);
+    web+=smoothstep(4e4,6e5,foot)*(.035+2.6*pow(vnoise(p/1.5e7+3.),2.)*pow(vnoise(p/2.6e6+8.),3.)*(.4+1.2*vnoise(p/6e5)));
     vec3 lc=mix(vec3(1.,.55,.20),vec3(.75,.90,1.),smoothstep(.55,.85,vnoise(p/2.3e6)));
     float pulse=0.;
     float wx=abs(p.x)/(3.14159*R)-uThought; pulse=exp(-pow(wx*16.,2.))*step(0.,uThought);
@@ -223,25 +225,25 @@ void main(){
     wall+=vec3(1.,.70,.38)*smoothstep(.93,1.,vnoise(vec2(p.x/6e5,p.y/6e4)))*1.2; col=mix(col,wall,rim); }
 
   // --- clouds, once we are above them
-  float cv=smoothstep(4.55,5.8,log2(max(camH,1.))*.30103+smoothstep(2e5,3e6,dist)*2.)*(1.-rim);
+  float cv=smoothstep(4.55,5.8,log2(max(camH,1.))*.30103+smoothstep(2e5,3e6,dist)*2.); cv=max(cv,smoothstep(4e5,4e7,dist))*(1.-rim);
   if(cv>0.){
     vec3 cp=vec3(vPos.xy-vec2(0.,R),vPos.z);
     vec2 wq=p/9e6; vec2 warp=vec2(vnoise(wq+3.),vnoise(wq+17.))-.5;
     vec2 cq=p+warp*9e6;
-    vec3 c1=windowed(cq*vec2(1.,1.5)+2e6,1.6e7,foot,.55);
-    float cov=smoothstep(.18,.95,c1.x+.32*sin(p.y/HW*9.+warp.x*6.)-.05);
+    vec2 w2=vec2(vnoise(cq/2.4e6),vnoise(cq/2.4e6+9.))-.5; cq+=w2*2.6e6; vec3 c1=windowed(cq*vec2(1.,1.5)+2e6,1.6e7,foot,.36);
+    float cov=smoothstep(.10,1.25,c1.x*.8+.34*sin(p.y/HW*9.+warp.x*6.)-.02);
     cov*=smoothstep(6e4,9e5,dist*.6+r*.4);
     vec3 cn=normalize(vUp-.35*(c1.y*ringTan(p.x)+c1.z*vec3(0,0,1)));
     vec3 cc=vec3(.92)*(sunCol*max(dot(cn,uSun)*.8+.2*max(upS,0.),0.)*day+vec3(.10,.16,.26)*day)+vec3(.030,.045,.075)*(1.-day);
     col=mix(col,cc,cov*cv*.93);
   }
   // --- air
-  float hp=max(dot(vPos-ringPos(p.x,p.y,0.),vUp),0.);
+  float hp=max(vP.z,0.);
   float tau=airDepth(camH,hp,dist,abs(V.y),abs(dot(V,vUp)))*(1.-rim*.8);
-  float T=exp(-tau);
+  tau*=1.+2.4*smoothstep(1e5,3e6,camH)*day; float T=exp(-tau);
   float nightAir=exp(-max(camH,0.)/3e4);
   vec3 haze=airGlow(normalize(vec3(V.x,max(V.y,.0),V.z)))*nightAir*.95;
-  vec3 dayAir=mix(vec3(.75,.30,.12),vec3(.17,.36,.80),smoothstep(-.02,.16,upS))*day*.62;
+  vec3 dayAir=mix(vec3(.75,.30,.12),vec3(.17,.38,.84),smoothstep(-.02,.16,upS))*day*.80;
   vec3 spaceAir=dayAir+vec3(.004,.010,.022);
   haze=mix(spaceAir,haze,nightAir);
   col=mix(haze,col,T);

@@ -19,7 +19,9 @@ const vec3 ARCH_COL=vec3(.40,.60,.92);
 
 vec3 ringUp(float x){ float a=x/R; return vec3(-sin(a),cos(a),0.); }
 vec3 ringTan(float x){ float a=x/R; return vec3(cos(a),sin(a),0.); }
-vec3 ringPos(float x,float z,float h){ float a=x/R,s=sin(a*.5); return vec3((R-h)*sin(a), 2.*R*s*s+h*cos(a), z); }
+// GPU sin() is only good to about 1e-7 absolute, which is 200 metres out here. Near home, use the series.
+float sinP(float a){ return abs(a)<.2? a*(1.-a*a/6.*(1.-a*a/20.)) : sin(a); }
+vec3 ringPos(float x,float z,float h){ float a=x/R,s=sinP(a*.5); return vec3((R-h)*sinP(a), 2.*R*s*s+h*cos(a), z); }
 
 // Twilight. d is a unit direction, up is +y at the house.
 vec3 airGlow(vec3 d){
@@ -45,18 +47,18 @@ float airDepth(float hc,float hp,float dist,float elC,float elP){
 float windowPattern(vec2 q,float soft){
   float zin=smoothstep(-.47-soft,-.47+soft,q.x)*(1.-smoothstep(.47-soft,.47+soft,q.x));
   float yin=smoothstep(-.30-soft,-.30+soft,q.y)*(1.-smoothstep(.66-soft,.66+soft,q.y));
-  float bar=min(smoothstep(.012,.028+soft,abs(q.x)),smoothstep(.012,.028+soft,abs(q.y-.36)));
+  float bar=min(smoothstep(.012,.028+soft,abs(abs(q.x)-.185)),smoothstep(.012,.028+soft,abs(q.y-.36)));
   return zin*yin*mix(1.,bar,.85);
 }
 vec3 lampLight(vec3 p,vec3 n){
   float d2=dot(p,p); vec3 l=-p/sqrt(d2);
   float nl=max(dot(n,l),0.);
-  vec3 col=vec3(1.,.50,.17)*uFlame;
-  if(p.x>-.24){ return p.x<5.6&&abs(p.z-.8)<2.6? col*(nl*.75+.25)*1.5/(d2+.35) : vec3(0.); }
+  vec3 col=vec3(1.,.53,.20)*uFlame;
+  if(p.x>-.24){ return p.x<5.6&&abs(p.z-.8)<2.6? vec3(1.,.62,.33)*uFlame*(nl*.70+.30)*2.6/(d2+.55) : vec3(0.); }
   vec2 q=p.zy*(-.25/p.x);
   float w=windowPattern(q,.006+.0009*sqrt(d2));
   float wide=exp(-dot(q,q)*1.2)*.10;            // bounce from inside the room
-  return col*(w+wide)*(nl*.9+.1)*15./(d2+5.);
+  return col*(w+wide)*(nl*.9+.1)*15./(d2+5.)*exp(-sqrt(d2)*.075);
 }
 #ifdef gl_FragColor   // fragment stage only
 float shadow(vec3 p,vec3 n){
@@ -73,7 +75,7 @@ void writeDepth(float w){ gl_FragDepth=log2(max(1e-6,1.+w))*uLogF; }
 vec3 nightLight(vec3 alb,vec3 n,vec3 p,float sh){
   float back=max(dot(n,normalize(ARCH_DIR)),0.);
   vec3 amb=mix(vec3(.012,.020,.038),vec3(.040,.066,.115),n.y*.5+.5);
-  amb+=vec3(.055,.024,.016)*max(0.,dot(n,normalize(vec3(uSun.x,.12,uSun.z))));
+  amb+=vec3(.034,.016,.012)*max(0.,dot(n,normalize(vec3(uSun.x,.12,uSun.z))));
   return alb*(amb+ARCH_COL*back*.42*sh);
 }
 `;

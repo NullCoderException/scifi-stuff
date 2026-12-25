@@ -6,7 +6,7 @@ export const C = 299792458;
 
 /** Ring radius for one gravity at one turn per day: g / w^2. */
 export const RING_R = 1.8558e9;
-export const RING_W = 1.2e8;
+export const RING_W = 1.8e8;
 export const AU = 1.496e11;
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);

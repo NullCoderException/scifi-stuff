@@ -38,13 +38,13 @@ export function buildBackdrop(q) {
       gl_FragColor=vec4(c*uFade,1.); }` }));
   L.scene.add(dome);
   const r = rng(3), pos = [], col = [], par = [], v = new THREE.Vector3();
-  for (let i = 0; i < 15000 * q; i++) {
+  for (let i = 0; i < 26000 * q; i++) {
     const a = r() * 6.28318, y = r() < 0.62 ? gauss(r) * 0.24 : r() * 2 - 1; if (Math.abs(y) >= 1) continue;
     const k = Math.sqrt(1 - y * y); v.set(Math.cos(a) * k, y, Math.sin(a) * k).applyMatrix4(M).multiplyScalar(4);
     const m = Math.pow(r(), 9); pos.push(v.x, v.y, v.z); col.push(...starColor(0.15 + r() * 0.85)); par.push(0.05 + m * 1.5, r());
   }
-  L.scene.add(points(pos, col, par, pointsMat(`gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); float m=aPar.x; gl_PointSize=(2.4+sqrt(m)*5.5)*uDpr;
-    vC=aCol*(.22+m*2.2)*uFade*(1.-.35*uTw*sin(uTime*(1.+3.*aPar.y)+aPar.y*90.));`, { uDpr: G.uDpr ??= { value: 1 }, uTw: { value: 0 } })));
+  L.scene.add(points(pos, col, par, pointsMat(`gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); float m=aPar.x; gl_PointSize=(1.7+sqrt(m)*4.2)*uDpr;
+    vC=aCol*(.16+m*2.8)*uFade*(1.-.35*uTw*sin(uTime*(1.+3.*aPar.y)+aPar.y*90.));`, { uDpr: G.uDpr ??= { value: 1 }, uTw: { value: 0 } })));
   L.scene.children[1].material.vertexShader = 'uniform float uDpr,uTw;' + L.scene.children[1].material.vertexShader;
   return L;
 }
@@ -64,6 +64,10 @@ export function buildShip(q) {
       const t = new THREE.Vector3(x0, y0 + th / 2, 0), b = new THREE.Vector3(x0, y0 - th / 2, 0); tri(t, at(i + 1, 5), at(i, 5), 1); tri(b, at(i, 0), at(i + 1, 0), 2);
     }
   }
+  // towers, stood along the terraces
+  { const t = rng(55); for (let i = 0; i < 520; i++) { const S = slabs[1 + Math.floor(t() * 6)], [len, wid, th, y0, x0] = S, fx = (t() * 2 - 1), fz = (t() * 2 - 1); if (fx * fx * 1.5 + fz * fz > 0.82) continue;
+      const mid = Math.exp(-((fx * 1.8) ** 2)), hh = (0.12 + Math.pow(t(), 3) * 1.5 * mid + 0.15 * t()) * (S === slabs[6] ? 2.4 : 1), w = 0.05 + t() * 0.09, d = 0.05 + t() * 0.12, X = x0 + fx * len / 2, Z = fz * wid / 2, Y = y0 + th / 2;
+      const g0 = new THREE.CylinderGeometry(w * 0.45, w, hh, 5).toNonIndexed(), p = g0.attributes.position, n = g0.attributes.normal; for (let k = 0; k < p.count; k++) { P.push(X + p.getX(k), Y + hh / 2 + p.getY(k), Z + p.getZ(k) * d / w); N.push(n.getX(k), n.getY(k), n.getZ(k)); K.push(3, y0 - 9); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 2));
   const ship = new THREE.Group();
   ship.add(new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, uniforms: { ...share('uTime', 'uPix'), uFade: { value: 1 }, uEye: { value: new THREE.Vector3() }, uArch: { value: new THREE.Vector3() } },
@@ -72,19 +76,19 @@ export function buildShip(q) {
       void main(){ vec3 n=normalize(vN),V=normalize(vP-uEye); if(dot(n,V)>0.) n=-n; float foot=vD*uPix; float al=max(dot(n,uArch),0.);
         float pn=vnoise(floor(vP.xz*vec2(3.,5.)))*.5+vnoise(floor(vP.xz*vec2(11.,17.)+vP.y*3.))*.5; vec3 base=vec3(.30,.32,.36)*(.6+.7*pn); vec3 c=base*(vec3(.34,.50,.78)*al*1.15+vec3(.018,.026,.045));
         float fres=pow(1.-abs(dot(n,V)),3.); c+=vec3(.20,.34,.60)*fres*.30;
-        if(vK.x<.5){ vec2 w=vec2(abs(n.x)>.7?vP.z:vP.x,vP.y); vec2 q=w*vec2(17.,26.); vec2 id=floor(q),f=fract(q); float on=step(.50,hash12(id))*step(.35,vnoise(id*.13+3.)); float fine=smoothstep(.13,.02,foot*3.);
-            float win=on*smoothstep(.10,.25,f.x)*smoothstep(.95,.8,f.x)*smoothstep(.2,.35,f.y)*smoothstep(.85,.7,f.y); c+=mix(vec3(1.,.62,.28),vec3(.7,.88,1.),step(.82,hash12(id+7.)))*mix(.18,win*1.25,fine);
-            float deck=smoothstep(.022+foot,.0,abs(vP.y-vK.y+.09)); c+=vec3(1.,.74,.42)*deck*1.3; }
+        if(vK.x<.5||vK.x>2.5){ vec2 w=vec2(abs(n.x)>.7?vP.z:vP.x,vP.y); vec2 q=w*vec2(17.,26.); vec2 id=floor(q),f=fract(q); float on=step(.50,hash12(id))*step(.35,vnoise(id*.13+3.)); float fine=smoothstep(.13,.02,foot*3.);
+            float win=on*smoothstep(.10,.25,f.x)*smoothstep(.95,.8,f.x)*smoothstep(.2,.35,f.y)*smoothstep(.85,.7,f.y); c+=mix(vec3(1.,.62,.28),vec3(.7,.88,1.),step(.82,hash12(id+7.)))*mix(.05,win*1.1,fine);
+            float deck=smoothstep(.022+foot,.0,abs(vP.y-vK.y+.09)); c+=vec3(1.,.74,.42)*deck*.26*(.3+.7*vnoise(vec2(vP.x*2.+vK.y*9.,vP.z*2.))); }
         else if(vK.x<1.5){ vec2 u=vP.xz; float hgt=fbm(u*1.6); float lake=smoothstep(.40,.36,hgt); vec3 park=mix(vec3(.05,.15,.055),vec3(.20,.23,.09),fbm(u*4.3)); park=mix(park,vec3(.03,.13,.19),lake);
             float path=smoothstep(.035,.0,abs(fbm(u*2.2+4.)-.5)); float sunline=exp(-pow(vP.z*.55,2.)); float city=pow(vnoise(u*23.),7.)*smoothstep(.45,.65,vnoise(u*1.3+7.));
-            c=park*vec3(1.35,1.10,.78)*(.35+1.35*sunline)+vec3(1.,.70,.36)*(path*.16+city*2.4); }
-        else c+=vec3(1.,.80,.52)*(smoothstep(.30,.0,abs(vP.z))*1.9+.10);
+            float shade=smoothstep(0.,.35,abs(fbm(u*.7+2.)-.45)*3.); c=park*vec3(1.30,1.05,.76)*(.16+.62*sunline*shade)+vec3(1.,.70,.36)*(path*.10+city*1.9); }
+        else c+=vec3(1.,.80,.52)*(smoothstep(.16,.0,abs(vP.z))*1.2+.04+.35*pow(vnoise(vP.xz*vec2(5.,14.)),6.));
         gl_FragColor=vec4(c,uFade); }` })));
   // the field that keeps the weather in
   const field = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), new THREE.ShaderMaterial({ ...ADD, side: THREE.FrontSide, uniforms: { ...share('uTime'), uFade: { value: 1 }, uEye: { value: new THREE.Vector3() } },
     vertexShader: `varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader: `precision highp float; ${GLSL_NOISE} varying vec3 vP; uniform float uTime,uFade; uniform vec3 uEye; void main(){ vec3 S=vec3(17.6,4.9,6.6); vec3 n=normalize(vP/S),V=normalize(vP*S-uEye); float f=pow(1.-abs(dot(n,V)),3.2);
-      float sh=.7+.5*vnoise3(vP*vec3(9.,5.,5.)+uTime*.12); vec3 c=mix(vec3(.10,.32,.52),vec3(.55,.35,.60),vnoise3(vP*3.+5.)); gl_FragColor=vec4(c*f*sh*.62*uFade,1.); }` }));
+      float sh=.7+.5*vnoise3(vP*vec3(9.,5.,5.)+uTime*.12); vec3 c=mix(vec3(.10,.32,.52),vec3(.32,.30,.60),vnoise3(vP*3.+5.)); gl_FragColor=vec4(c*f*sh*.62*uFade,1.); }` }));
   field.scale.set(17.6, 4.9, 6.6); ship.add(field);
   // small craft, and geese
   const r = rng(21), pos = [], col = [], par = [];
@@ -100,7 +104,7 @@ export function buildShip(q) {
 export function buildSwarm(q) {
   const U = 1e10, L = layer({ name: 'swarm', unit: U, origin: SUN_POS.clone(), near: 0.02, far: 4000, opacity: s => 1 - smooth(14.2, 15.2, s) });
   const AX = new THREE.Vector3(0.28, 0.90, -0.33).normalize(), M = basisFromAxis(AX), r = rng(9);
-  const bands = []; for (let i = 0; i < 13; i++) { const f = i / 12, inc = 0.10 + 1.32 * f, az = i * 2.39996; bands.push({ n: new THREE.Vector3(Math.sin(inc) * Math.cos(az), Math.cos(inc), Math.sin(inc) * Math.sin(az)).applyMatrix4(M), R: 3.4 + 9.6 * (1 - f) ** 0.8 * (i ? 1 : 1.04) + 0.25 * (i % 3), w: 0.050 + 0.07 * r() + (i === 0 ? 0.03 : 0), tint: r() }); }
+  const bands = []; for (let i = 0; i < 13; i++) { const f = i / 12, inc = 0.10 + 1.32 * f, az = i * 2.39996; bands.push({ n: new THREE.Vector3(Math.sin(inc) * Math.cos(az), Math.cos(inc), Math.sin(inc) * Math.sin(az)).applyMatrix4(M), R: 3.4 + 9.6 * (1 - f) ** 0.8 * (i ? 1 : 1.04) + 0.25 * (i % 3), w: 0.016 + 0.030 * r() + (i === 0 ? 0.035 : 0), tint: r() }); }
   const n = Math.round(120000 * q), u = new Float32Array(n * 3), v = new Float32Array(n * 3), a = new Float32Array(n * 4), t = new Float32Array(n);
   const tmp = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3();
   const tot = bands.reduce((s, b) => s + b.R, 0);
@@ -108,11 +112,11 @@ export function buildSwarm(q) {
     let pick = r() * tot, b = bands[0]; for (b of bands) if ((pick -= b.R) < 0) break;
     let lat; do { lat = gauss(r) * 0.55; } while (Math.abs(lat) > 1 || Math.sin(lat * 19 + b.tint * 9) > 0.72);       // ruled like a page
     tmp.copy(b.n); X.set(1, 0, 0).addScaledVector(tmp, -tmp.x).normalize(); Y.crossVectors(tmp, X);
-    const k = lat * b.w * 2.2, rad = b.R * (1 + gauss(r) * 0.006), ph = r() * 6.28318;
+    const k = lat * b.w * 2.2, rad = b.R * (1 + gauss(r) * 0.0025), ph = r() * 6.28318;
     // small circles, tipped as a family
     const c = Math.cos(k), s = Math.sin(k); void s;
     u.set([X.x * c, X.y * c, X.z * c], i * 3); v.set([Y.x * c, Y.y * c, Y.z * c], i * 3);
-    a.set([rad, ph, 0.012 + 0.030 * Math.pow(r(), 3) + 0.012 * (b.R / 13), b.tint], i * 4); t[i] = Math.sin(k) * rad;
+    a.set([rad, ph, 0.006 + 0.020 * Math.pow(r(), 3) + 0.010 * (b.R / 13), b.tint], i * 4); t[i] = Math.sin(k) * rad;
   }
   const g = new THREE.InstancedBufferGeometry(), hex = new THREE.CircleGeometry(1, 6); g.setAttribute('position', hex.attributes.position); g.setIndex(hex.index);
   g.setAttribute('aU', new THREE.InstancedBufferAttribute(u, 3)); g.setAttribute('aV', new THREE.InstancedBufferAttribute(v, 3)); g.setAttribute('aA', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('aT', new THREE.InstancedBufferAttribute(t, 1)); g.instanceCount = n;
@@ -135,7 +139,7 @@ export function buildSwarm(q) {
   const glare = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ ...ADD, depthTest: false, uniforms: { ...share('uTime', 'uPix'), uFade: { value: 1 } },
     vertexShader: `varying vec2 vQ; varying float vK; uniform float uPix; void main(){ vQ=position.xy; vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.); float d=length(c.xyz); float s=max(26.,d*uPix*26.); vK=s/26.; c.xy+=position.xy*s; gl_Position=projectionMatrix*c; if(c.z>0.) gl_Position=vec4(2.,2.,2.,1.); }`,
     fragmentShader: `precision highp float; varying vec2 vQ; varying float vK; uniform float uFade,uTime; void main(){ float r=length(vQ); float e=1.-smoothstep(.55,1.,r); float a=atan(vQ.y,vQ.x); float ray=.75+.25*sin(a*7.+1.3)*sin(a*13.+uTime*.05)*sin(a*3.);
-      vec3 c=vec3(1.,.80,.55)*.0016/(r*r+.00014)+vec3(1.,.50,.20)*.020/(r+.035)*ray+vec3(.9,.36,.12)*.045*exp(-r*2.4); gl_FragColor=vec4(c*e*uFade,1.); }` })); glare.frustumCulled = false; glare.renderOrder = 1; L.scene.add(glare);
+      vec3 c=vec3(1.,.80,.55)*.0016/(r*r+.00014)+vec3(1.,.50,.20)*.013/(r+.035)*ray+vec3(.9,.36,.12)*.022*exp(-r*2.4); gl_FragColor=vec4(c*e*uFade,1.); }` })); glare.frustumCulled = false; glare.renderOrder = 1; L.scene.add(glare);
 
   // a little is lifted off each year, so that it will last
   const P = [], jets = []; for (const s of [-1, 1]) for (let i = 0; i < 5; i++) jets.push([[0, 0, 0], [AX.x * s * 74 + gauss(r) * 1.2, AX.y * s * 74 + gauss(r), AX.z * s * 74 + gauss(r) * 1.2], r(), 1 + r()]); void P;
@@ -144,7 +148,7 @@ export function buildSwarm(q) {
   // other rings, other mornings
   const orb = []; for (let i = 0; i < 46; i++) { const a0 = r() * 6.283, R = 14.2 + r() * 9, c = new THREE.Vector3(Math.cos(a0) * R, gauss(r) * 0.8, Math.sin(a0) * R).applyMatrix4(M), nrm = new THREE.Vector3(gauss(r), gauss(r), gauss(r)).normalize(), B = basisFromAxis(nrm), rr = 0.1857;
     const pt = k => { const q2 = new THREE.Vector3(Math.cos(k) * rr, 0, Math.sin(k) * rr).applyMatrix4(B).add(c); return [q2.x, q2.y, q2.z]; }; for (let k = 0; k < 18; k++) orb.push([pt(k / 18 * 6.2832), pt((k + 1) / 18 * 6.2832), r(), 1]); }
-  L.scene.add(ribbons(orb, { width: 0.006, minPx: 0.8, frag: `gl_FragColor=vec4(vec3(.62,.82,1.)*e*(.25+.75*vI)*.8*uFade,1.);` }));
+  L.scene.add(ribbons(orb, { width: 0.006, minPx: 0.8, frag: `gl_FragColor=vec4(vec3(.62,.82,1.)*e*(.15+.85*vI)*.45*uFade,1.);` }));
   L.bands = bands; return L;
 }
 
@@ -161,13 +165,13 @@ export function buildHole(cube) {
         float a=atan(p.z,p.x); float om=1./pow(r,1.5); float ph=a-uTime*om*2.2;
         // grooves: everything anyone asked us to remember
         float gr=0.; float lr=r*2.6; float id=floor(lr); float g1=fract(lr); float data=vnoise(vec2((a-uTime*1.7/pow((id+.5)/2.6,1.5))*(6.+id*2.2),id*7.3)); 
-        gr=smoothstep(.05,.22,g1)*smoothstep(1.,.80,g1); float bits=mix(.55,1.35,smoothstep(.35,.62,data));
+        gr=smoothstep(.05,.22,g1)*smoothstep(1.,.80,g1); float bits=mix(.68,1.28,smoothstep(.35,.62,data));
         float turb=fbm(vec2(ph*3.,r*.9))*.8+fbm(vec2(ph*9.+r,r*2.7))*.5; float tear=smoothstep(.25,.85,turb);
         float rim=smoothstep(2.9,3.7,r)*(1.-smoothstep(17.,25.,r+turb*5.-3.)); float gap=1.-.9*smoothstep(.35,.0,abs(r-9.3))-.8*smoothstep(.22,.0,abs(r-14.6));
         float T=pow(3.4/r,.80); vec3 c=mix(vec3(.95,.16,.025),vec3(1.,.50,.16),smoothstep(.18,.50,T)); c=mix(c,vec3(1.,.86,.68),smoothstep(.45,1.,T));
         vec3 t=normalize(vec3(-p.z,0.,p.x)); float beta=min(.62,sqrt(.5/max(r-1.,.6))); float D=sqrt(1.-beta*beta)/(1.+beta*dot(t,v)); float gz=sqrt(max(0.,1.-1.5/r)); float k=pow(D*gz,3.2);
         c=mix(c,vec3(.75,.85,1.),clamp((D-1.25)*.9,0.,.55));
-        float I=(pow(T,2.1)*3.4+.10)*k*mix(.35,1.,gr)*bits*(.35+tear*1.1)*gap; float al=rim*mix(.45,.93,gr)*gap; return vec4(c*I*rim,al); }
+        float I=(pow(T,2.1)*3.4+.10)*k*mix(.48,1.,gr)*bits*(.35+tear*1.1)*gap; float al=rim*mix(.45,.93,gr)*gap; return vec4(c*I*rim,al); }
       void main(){ vec3 ro=uL*uEye, rd=normalize(uL*(vP-uEye)); float b0=dot(ro,rd); float c0=dot(ro,ro)-OUT*OUT; float disc=b0*b0-c0; if(disc<0.) discard; float t0=max(-b0-sqrt(disc),0.);
         vec3 p=ro+rd*t0,v=rd; float imp=length(cross(ro,rd)); float K=1.-smoothstep(16.,42.,imp); vec3 hh=cross(p,v); float h2=dot(hh,hh);
         vec3 col=vec3(0.); float tr=1.; float r=length(p); p+=v*hash12(gl_FragCoord.xy)*.02*r; bool cap=false; float minr=r;
@@ -187,7 +191,7 @@ export function buildHole(cube) {
 
 // ---------------------------------------------------------------- between the stars
 export function buildMail(q) {
-  const L = layer({ name: 'mail', unit: LY, near: 0.0005, far: 6000, opacity: s => windowed(s, 16.0, 18.55, 0.7) });
+  const L = layer({ name: 'mail', unit: LY, near: 0.0005, far: 6000, opacity: s => windowed(s, 16.95, 18.5, 0.6) });
   const r = rng(31), pos = [], col = [], par = [], inhabited = [[0, 0, 0]];
   for (let i = 0; i < 16000 * q; i++) {
     const d = 5 + Math.pow(r(), 0.62) * 170, y = r() * 2 - 1, a = r() * 6.28318, k = Math.sqrt(1 - y * y), p = [Math.cos(a) * k * d, y * d * 0.8, Math.sin(a) * k * d];
@@ -211,10 +215,10 @@ export function buildMail(q) {
   const neb = new THREE.Mesh(new THREE.SphereGeometry(30, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, glslVersion: THREE.GLSL3,
     uniforms: { ...share('uTime'), uFade: { value: 1 }, uN: { value: tex }, uEye: { value: new THREE.Vector3() } }, vertexShader: `out vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader: `precision highp float; precision highp sampler3D; ${GLSL_NOISE} in vec3 vP; out vec4 o; uniform sampler3D uN; uniform vec3 uEye; uniform float uFade,uTime; const float RR=30.;
-      vec4 den(vec3 p){ float r=length(p)/RR; vec3 w=p/46.; vec2 a=texture(uN,w).rg; vec3 q=p+(vec3(a.r,a.g,texture(uN,w+.37).r)-.5)*26.; vec2 b=texture(uN,q/21.).rg;
+      vec4 den(vec3 p){ float r=length(p)/RR; vec3 w=p/46.; vec2 a=texture(uN,w).rg; vec3 q=p+(vec3(a.r,a.g,texture(uN,w+.37).r)-.5)*10.; vec2 b=texture(uN,q/21.).rg;
         // rows: the cloud has been combed, by people with time
-        float an=atan(q.z,q.x), rad=length(q.xz); float row=an*4.+rad*.42-q.y*.10; float comb=.5+.5*sin(row*1.9+b.r*3.); comb=mix(1.,smoothstep(.12,.95,comb),.86);
-        float sh=smoothstep(1.,.50,r)*smoothstep(.05,.34,r+.14*a.g); float d=max(0.,(a.r*.75+b.r*.65-.60))*3.2*comb*sh; d*=.4+1.5*smoothstep(.35,.7,b.g); return vec4(d,row,b.g,r); }
+        float an=atan(q.z,q.x), rad=length(q.xz); float row=an*4.+rad*.42-q.y*.10; float comb=.5+.5*sin(row*2.4+b.r*2.4); comb=mix(1.,smoothstep(.12,.95,comb),.86);
+        float sh=smoothstep(1.,.50,r)*smoothstep(.05,.34,r+.14*a.g); float d=max(0.,(a.r*.75+b.r*.65-.56))*3.8*comb*sh; d*=.4+1.5*smoothstep(.35,.7,b.g); return vec4(d,row,b.g,r); }
       void main(){ vec3 rd=normalize(vP-uEye); float b=dot(uEye,rd),c=dot(uEye,uEye)-RR*RR,D=b*b-c; if(D<0.) discard; D=sqrt(D); float t=max(-b-D,0.),t1=-b+D; float dt=(t1-t)/54.; t+=dt*hash12(gl_FragCoord.xy+fract(uTime)*61.); vec3 col=vec3(0.); float T=1.;
         for(int i=0;i<54;i++){ vec3 p=uEye+rd*t; vec4 d=den(p); if(d.x>.002){ vec3 l=-p/(length(p)+.01); float s=den(p+l*2.6).x; float lit=exp(-s*2.6)*(11./(3.+dot(p,p)*.05));
             vec3 e=mix(vec3(.95,.22,.30),vec3(.10,.62,.66),smoothstep(.15,.75,d.w+(d.z-.5)*.8)); e=mix(e,vec3(1.,.66,.34),smoothstep(.42,.0,d.w)*.9); float a=1.-exp(-d.x*dt*.42); col+=T*a*(e*lit*.62+e*.045); T*=1.-a; if(T<.02) break; } t+=dt; }
@@ -233,7 +237,7 @@ vec4 galaxy(vec2 p){
   float sp=log(max(r,1.)/4.)/.262; float a2=th-sp; float m2=.5+.5*cos(a2*2.); float m4=.5+.5*cos(a2*4.+1.1+wob.x*3.);
   float disc=exp(-r/14.5)*(1.-smoothstep(40.,55.,r+wob.y*18.));
   float cl=fbm(q*.62+5.),fi=fbm(q*2.1+9.); float arm=pow(m2,3.4)*1.15+pow(m4,6.)*.42*smoothstep(9.,20.,r); arm*=smoothstep(4.2,10.,r);
-  float ca=cos(.55),sa=sin(.55); vec2 bq=vec2(ca*p.x+sa*p.y,-sa*p.x+ca*p.y); float bar=exp(-pow(length(bq*vec2(.21,.68)),1.7)); float bulge=exp(-length(p)*.62)*2.6;
+  float ca=cos(.55),sa=sin(.55); vec2 bq=vec2(ca*p.x+sa*p.y,-sa*p.x+ca*p.y); float bar=exp(-pow(length(bq*vec2(.21,.68)),1.7)); float bulge=exp(-length(p)*.50)*5.5;
   float old=disc*(1.15+.35*arm)*(.75+.5*fi)+bar*1.15+bulge;
   float young=arm*(1.-smoothstep(38.,53.,r+wob.x*12.))*exp(-r/33.)*pow(cl*1.55,2.2)*(.55+fi);
   float lane=pow(.5+.5*cos(a2*2.+.62),7.); float dust=(lane*1.3+.42*pow(m4,3.))*smoothstep(3.,8.,r)*exp(-r/26.)*smoothstep(.28,.66,fbm(q*1.05+21.))*(.45+1.1*fbm(q*3.4+2.));
@@ -242,7 +246,7 @@ vec4 galaxy(vec2 p){
   return vec4(old,young,dust,h2);
 }`;
 export function buildGalaxy(renderer, q) {
-  const U = 1000 * LY, L = layer({ name: 'galaxy', unit: U, near: 0.01, far: 5000, opacity: s => smooth(18.2, 19.6, s) });
+  const U = 1000 * LY, L = layer({ name: 'galaxy', unit: U, near: 0.01, far: 5000, opacity: s => smooth(18.3, 20.4, s) ** 1.6 });
   const size = q > 0.7 ? 1536 : 1024, HALF = 58, opt = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter };
   const rt = new THREE.WebGLRenderTarget(size, size, opt), small = new THREE.WebGLRenderTarget(384, 384, { type: THREE.FloatType });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: `varying vec2 vU; void main(){ vU=position.xy*${HALF}.; gl_Position=vec4(position.xy,0.,1.); }`, fragmentShader: `precision highp float; ${GALAXY} varying vec2 vU; void main(){ gl_FragColor=galaxy(vU); }` })); quad.frustumCulled = false;
@@ -259,7 +263,7 @@ export function buildGalaxy(renderer, q) {
         const int N=44; float dt=(t1-t0)/float(N); float t=t0+dt*hash12(gl_FragCoord.xy); vec3 col=vec3(0.); vec3 T=vec3(1.);
         for(int i=0;i<N;i++){ vec3 p=uEye+rd*t; float r=length(p.xz); vec4 g=texture2D(uTex,p.xz/${(HALF * 2).toFixed(1)}+.5); float bul=exp(-r*.42); float hOld=.65+2.9*bul,hY=.30; float vo=exp(-abs(p.y)/hOld)/hOld,vy=exp(-abs(p.y)/hY)/hY,vd=exp(-abs(p.y)/.26)/.26;
           float front=r-uThought*56.; float w=step(0.,uThought)*(exp(-front*front*.35)+.30*exp(min(front,0.)*.16)*step(front,0.));
-          vec3 e=vec3(1.,.70,.42)*g.r*vo*.105+vec3(.40,.60,1.)*g.g*vy*.40+vec3(1.,.24,.38)*g.a*vy*.62; e+=vec3(1.,.62,.24)*w*(g.g*vy*.42+g.r*vo*.035);
+          vec3 e=vec3(1.,.60,.31)*g.r*vo*.105+vec3(.32,.56,1.)*g.g*vy*.40+vec3(1.,.20,.36)*g.a*vy*.55; e+=vec3(1.,.62,.24)*w*(g.g*vy*.42+g.r*vo*.035);
           T*=exp(-vec3(.55,.85,1.25)*g.b*vd*dt*1.05); col+=T*e*dt; t+=dt; }
         gl_FragColor=vec4(col*uFade,(1.-dot(T,vec3(.333)))*uFade); }` })); vol.frustumCulled = false; root.add(vol);
 
@@ -267,7 +271,7 @@ export function buildGalaxy(renderer, q) {
   while (pos.length / 3 < want && guard++ < 6e6) { const R = Math.sqrt(r()) * 54, a = r() * 6.28318, x = Math.cos(a) * R, z = Math.sin(a) * R, g = den(x, z), w = g[0] * .30 + g[1] * 1.25; if (r() > w) continue;
     const young = r() < g[1] * 1.25 / w, y = gauss(r) * (young ? .22 : .5 + 1.9 * Math.exp(-R * .4)); pos.push(x, y, z); const c = young ? starColor(.72 + r() * .28) : starColor(.08 + r() * .5); col.push(...c); par.push(.10 + Math.pow(r(), 14) * (young ? 2.4 : 1.2), r());
     if (g[1] > .22 && nodes.length < 5200 && r() < .10) nodes.push([x, y * .7, z]); }
-  root.add(points(pos, col, par, pointsMat(`vec4 v=modelViewMatrix*vec4(position,1.); float d=length(v.xyz); gl_Position=projectionMatrix*v; float m=aPar.x*70./(d+4.); gl_PointSize=clamp(1.5+2.8*sqrt(m),1.5,16.); float rr=length(position.xz); float f=rr-uThought*56.; float w=step(0.,uThought)*exp(-f*f*.45); vC=(aCol*min(m,2.2)*.62+vec3(1.,.66,.28)*w*.35)*uFade;`)));
+  root.add(points(pos, col, par, pointsMat(`vec4 v=modelViewMatrix*vec4(position,1.); float d=length(v.xyz); gl_Position=projectionMatrix*v; float m=aPar.x*70./(d+4.); gl_PointSize=clamp(1.5+2.8*sqrt(m),1.5,16.); float rr=length(position.xz); float f=rr-uThought*56.; float w=step(0.,uThought)*exp(-f*f*.45); vC=(aCol*min(m,2.2)*.46+vec3(1.,.66,.28)*w*.35)*uFade;`)));
   // where people are
   const edges = [], cell = 2.2, grid = new Map(), key = (x, z) => Math.floor(x / cell) + ',' + Math.floor(z / cell); nodes.forEach((n, i) => { const k = key(n[0], n[2]); (grid.get(k) || grid.set(k, []).get(k)).push(i); });
   nodes.forEach((n, i) => { const c = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const j of grid.get(key(n[0] + a * cell, n[2] + b * cell)) || []) if (j > i) c.push([Math.hypot(n[0] - nodes[j][0], n[2] - nodes[j][2]), j]); c.sort((x, y) => x[0] - y[0]); for (const [d, j] of c.slice(0, 2)) if (d < 2.6) edges.push([n, nodes[j], r(), 1]); });

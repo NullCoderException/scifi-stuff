@@ -10,6 +10,12 @@ export const lamp = { oil: { value: 0.12 }, pour: { value: 0 }, tally: { value: 
 // material kinds, read by the shader
 const PLAIN = 0, PLANK = 1, TALLY = 2, STONE = 3, GLOW = 4, TREE = 5, BRASS = 6, SNOW = 7;
 
+/** Turn a profile; `sub` > 1 smooths it into a curve first. */
+function lathe(pts, seg, sub) {
+  let v = pts.map(([x, y]) => new THREE.Vector2(x, y)); if (sub > 1) v = new THREE.SplineCurve(v).getPoints(pts.length * sub);
+  return new THREE.LatheGeometry(v, seg);
+}
+
 class Builder {
   constructor() { this.p = []; this.n = []; this.c = []; this.k = []; }
   add(geo, color, kind = PLAIN, mat = null, colorFn = null) {
@@ -60,7 +66,7 @@ void main(){
 const FRAG = /* glsl */`
 ${AIR}
 varying vec3 vPos,vN,vC,vL; varying float vK,vW,vSeed;
-uniform float uTally;
+uniform float uTally,uCanDown; uniform vec2 uCan;
 float stroke(vec2 q,vec2 a,vec2 b,float w){ vec2 d=b-a; float t=clamp(dot(q-a,d)/dot(d,d),0.,1.); float l=length(q-a-d*t); return 1.-smoothstep(w*.5,w,l); }
 // Four strokes and a slash, over and over, on every surface indoors.
 float tallies(vec2 p,float foot){
@@ -74,7 +80,7 @@ void main(){
   writeDepth(vW);
   vec3 n=normalize(vN); vec3 toP=vPos-uCam; float dist=length(toP); vec3 V=toP/dist; if(dot(n,V)>0.&&vK>1.5&&vK<2.5) n=-n;
   float foot=dist*uPix; vec3 alb=vC; vec3 emis=vec3(0.); float gloss=0.;
-  bool inside=vPos.x>-.235&&vPos.x<5.66&&vPos.z>-1.58&&vPos.z<3.18&&vPos.y<2.6;
+  bool inside=vPos.x>-.235&&vPos.x<5.66&&vPos.z>-1.58&&vPos.z<3.18&&vPos.y<1.33+1.33*(1.-abs(vPos.z-.8)/2.4);
   if(vK<.5){ alb*=.9+.2*vnoise(vPos.xy*9.+vPos.z*7.); }
   else if(vK<1.5||(vK<2.5)){
     bool vert=vK<1.5; vec2 u=abs(n.x)>.6?vPos.zy:(abs(n.z)>.6?vPos.xy:vPos.xz);
@@ -83,22 +89,29 @@ void main(){
     alb*=(.62+.5*hash11(id+3.))*(.62+.6*grain);
     float gap=smoothstep(.0,.055,f)*smoothstep(1.,.945,f); alb*=mix(1.,mix(.25,1.,gap),1.-smoothstep(.03,.12,foot));
     if(vK>1.5){ float t=tallies(u+vec2(3.7,.02),foot); alb=mix(alb,vec3(.92,.80,.62),t*.8); }
-    else if(!inside){ float rime=smoothstep(.55,.95,vnoise(u*vec2(2.,6.))+.35*smoothstep(-.7,-1.3,vPos.y)); alb=mix(alb,vec3(.7,.77,.86),rime*.45); }
+    else if(!inside){ float rime=smoothstep(.55,.95,vnoise(u*vec2(2.,6.))+.35*smoothstep(-.7,-1.3,vPos.y)); alb=mix(alb,vec3(.6,.67,.78),rime*.16); }
   }
   else if(vK<3.5){ vec2 u=abs(n.x)>.6?vPos.zy:vPos.xy; u.y/=.16; float r=floor(u.y); u.x=u.x/.27+hash11(r)*.9; vec2 f=fract(vec2(u.x,u.y)); float e=min(min(f.x,1.-f.x)*1.6,min(f.y,1.-f.y));
     alb*=(.55+.7*hash12(vec2(floor(u.x),r)))*mix(.35,1.,smoothstep(.03,.13,e)); }
   else if(vK<4.5){ emis=vC*uFlame; alb=vec3(0.); }
   else if(vK<5.5){ alb*=.7+.7*vSeed; alb*=.75+.5*vnoise(vL.xz*7.+vL.y*5.); }
-  else if(vK<6.5){ gloss=1.; }
+  else if(vK<6.5){ gloss=1.; n=normalize(n+(vec3(vnoise(vPos.zy*160.),vnoise(vPos.xz*170.+3.),vnoise(vPos.xy*150.+7.))-.5)*.10); }
   // snow settles on whatever faces up, outside
   float up=n.y+(vnoise(vPos.xz*3.)+vnoise(vPos.xz*11.+vPos.y*5.)*.5-.75)*.5;
   float sn=(inside||vK==4.||vK==6.)?0.:smoothstep(.42,.72,up);
-  if(vK>4.5&&vK<5.5) sn=smoothstep(.25,.62,up+vL.y*.02);
+  if(vK>4.5&&vK<5.5) sn=smoothstep(.42,.80,up+vL.y*.02);
   if(vK>6.5) sn=1.;
   alb=mix(alb,vec3(.80,.86,.95),sn);
   vec3 col;
-  if(inside){ col=alb*lampLight(vPos,n)+alb*vec3(.05,.022,.008)*uFlame*.5; 
-    if(gloss>0.){ vec3 h=reflect(V,n); vec3 l=normalize(-vPos); col+=vC*vec3(1.,.6,.25)*uFlame*pow(max(dot(h,l),0.),14.)*4.+vC*.05*max(-V.x,h.y*.5+.5)*vec3(1.,.55,.2)*uFlame; } }
+  if(inside){ col=alb*lampLight(vPos,n)+alb*vec3(.16,.080,.036)*uFlame; 
+    if(gloss>0.){ // metal: a dark room, a lit sill, blue night behind you, and the flame
+      vec3 h=reflect(V,n); vec3 l=normalize(vec3(0.,.02,0.)-vPos); float fr=.75+.25*pow(1.-abs(dot(n,V)),3.);
+      vec3 env=vec3(.030,.013,.005)*uFlame+vec3(.50,.23,.075)*uFlame*smoothstep(.05,-.55,h.y)*.75+vec3(.13,.21,.36)*smoothstep(.55,.95,-h.x)*smoothstep(-.35,.15,h.y);
+      env+=vec3(1.,.66,.32)*uFlame*(pow(max(dot(h,l),0.),42.)*9.+pow(max(dot(h,l),0.),7.)*.55); col=mix(col*.16,vC*env*1.5*fr,.92); }
+    if(vPos.x<.26&&n.y>.8&&vPos.y>-.31&&vPos.y<-.285){ // things sit on the sill, they don't float
+      float ao=1.; ao*=1.-.75*exp(-pow(length(vPos.xz)/.068,4.)); ao*=1.-.8*exp(-pow(length(vPos.xz-uCan)/.066,4.))*uCanDown; for(int i=0;i<4;i++){ vec2 q=i==0?vec2(.02,.17):i==1?vec2(-.05,.25):i==2?vec2(.022,.34):vec2(-.06,.35); vec2 e=vPos.xz-q; vec2 o=normalize(q)*.012; ao*=1.-.6*exp(-dot(e-o,e-o)/.0006); }
+      col*=ao; }
+    float win=smoothstep(.55,-.2,vPos.x)*max(-n.x*.8+n.y*.25+.1,0.); col+=alb*vec3(.055,.095,.17)*win; }
   else { float sh=dist<250.?shadow(vPos,n):1.; col=nightLight(alb,n,vPos,sh)+alb*lampLight(vPos,n);
     if(vK>4.5){ float rimL=pow(1.-max(dot(-V,n),0.),2.5)*max(dot(V,ARCH_DIR),0.); col+=ARCH_COL*alb*rimL*.55*sh; } }
   float tau=airDepth(uCam.y+1.35,vPos.y+1.35,dist,abs(V.y),1.); vec3 haze=airGlow(normalize(vec3(V.x,max(V.y,0.),V.z)));
@@ -120,6 +133,7 @@ function treeGeometry(seed) {
     const top = [0, y + 0.95 * (1 - f * 0.25), 0];
     for (let i = 0; i < seg * 2; i++) { const a = ring[i], c = ring[(i + 1) % (seg * 2)]; p.push(...top, ...c, ...a, 0, y - drop * 0.15, 0, ...a, ...c); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals();
+    { const q = g.attributes.position, m = g.attributes.normal, u = new THREE.Vector3(); for (let i = 0; i < q.count; i++) { u.set(q.getX(i), 0, q.getZ(i)); const l = u.length(); u.divideScalar(Math.max(l, .05)); u.y = 0.75 - 0.5 * Math.min(1, l / R); const f = m.getY(i) < 0 ? -0.15 : 0.45; u.normalize().multiplyScalar(1.5 * (f > 0 ? 1 : 0)).add(new THREE.Vector3().fromBufferAttribute(m, i)).normalize(); m.setXYZ(i, u.x, u.y, u.z); } }
     b.add(g, 0x1c3a2e, TREE);
   }
   return b.build();
@@ -162,8 +176,9 @@ function houseGeometry() {
   // window frame, bars, sill
   const f = 0x8a6a48;
   b.box(-0.29, -0.2, -0.37, -0.30, -0.56, 0.56, f).box(-0.28, -0.2, 0.66, 0.74, -0.55, 0.55, f).box(-0.28, -0.2, -0.33, 0.7, -0.54, -0.47, f).box(-0.28, -0.2, -0.33, 0.7, 0.47, 0.54, f);
-  b.box(-0.262, -0.228, -0.30, 0.66, -0.013, 0.013, f).box(-0.262, -0.228, 0.347, 0.373, -0.47, 0.47, f);
-  b.box(-0.2, 0.24, -0.33, -0.295, -0.62, 0.62, 0x7a5535, PLAIN);
+  for (const z of [-0.185, 0.185]) b.box(-0.262, -0.228, -0.30, 0.66, z - 0.011, z + 0.011, f);
+  b.box(-0.262, -0.228, 0.347, 0.373, -0.47, 0.47, f);
+  b.box(-0.2, 0.24, -0.33, -0.295, -0.62, 0.62, 0x8a5f3c, PLANK);
   b.box(-0.36, -0.24, -0.33, -0.27, -0.55, 0.55, 0xffffff, SNOW);
   // door and step
   b.box(-0.29, -0.22, -1.12, 0.72, 1.7, 2.6, 0x31505a, PLANK).box(-0.31, -0.2, 0.72, 0.8, 1.62, 2.68, f).box(-0.31, -0.2, -1.12, 0.74, 1.62, 1.7, f).box(-0.31, -0.2, -1.12, 0.74, 2.6, 2.68, f);
@@ -191,7 +206,7 @@ function houseGeometry() {
   b.box(0.0, 0.045, -0.295, -0.26, 0.31, 0.37, 0xa03a2a, PLAIN, [0, 0.4, 0]);
   b.add(new THREE.TorusGeometry(0.022, 0.005, 6, 16), 0xd0a040, BRASS, new THREE.Matrix4().makeTranslation(-0.06, -0.288, 0.35).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)));
   // brass of the lamp
-  const L = pts => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 28);
+  const L = pts => lathe(pts, 48, 1);
   b.add(L([[0, -0.295], [0.062, -0.295], [0.064, -0.285], [0.03, -0.272], [0.018, -0.262], [0.016, -0.25]]), 0xd09a48, BRASS);
   b.add(L([[0.024, -0.135], [0.03, -0.13], [0.03, -0.112], [0.02, -0.105], [0.022, -0.09], [0.04, -0.075], [0.04, -0.064], [0.012, -0.05], [0.009, -0.034], [0, -0.034]]), 0xd09a48, BRASS);
   b.bar([0.028, -0.1, 0.0], [0.028, -0.1, -0.055], 0.004, 0xd09a48, BRASS).add(new THREE.CylinderGeometry(0.014, 0.014, 0.005, 14), 0xd09a48, BRASS, new THREE.Matrix4().makeTranslation(0.028, -0.1, -0.057).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)));
@@ -199,7 +214,7 @@ function houseGeometry() {
 }
 
 function canGeometry() {
-  const b = new Builder(), L = pts => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 26);
+  const b = new Builder(), L = pts => lathe(pts, 48, 1);
   b.add(L([[0, 0], [0.055, 0], [0.058, 0.004], [0.058, 0.085], [0.05, 0.1], [0.022, 0.118], [0.02, 0.135], [0, 0.137]]), 0xb87a3a, BRASS);
   let prev = [0, 0.03, 0.055]; for (let i = 1; i <= 9; i++) { const t = i / 9, p = [0, 0.03 + 0.13 * t * t * (3 - 2 * t) + 0.012 * t, 0.055 + 0.115 * t]; b.bar(prev, p, 0.0095 - 0.0052 * t, 0xb87a3a, BRASS, 9); prev = p; }
   const h = []; for (let i = 0; i <= 10; i++) { const a = -1.1 + 2.5 * (i / 10); h.push([0, 0.062 + Math.sin(a) * 0.045, -0.055 - Math.cos(a) * 0.04]); }
@@ -209,7 +224,7 @@ function canGeometry() {
 
 export function buildHouse(quality) {
   const group = new THREE.Group(), casters = new THREE.Group();
-  const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...share(...AIR_UNIFORMS), uTally: lamp.tally }, side: THREE.DoubleSide });
+  const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...share(...AIR_UNIFORMS), uTally: lamp.tally, uCan: { value: new THREE.Vector2() }, uCanDown: { value: 1 } }, side: THREE.DoubleSide });
   const house = new THREE.Mesh(houseGeometry(), mat); casters.add(house);
 
   // forest
@@ -232,7 +247,7 @@ export function buildHouse(quality) {
   const can = new THREE.Mesh(canGeometry(), mat); group.add(can);
 
   // glass and oil
-  const L = pts => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 40);
+  const L = pts => lathe(pts, 64, 6);
   const glassMat = new THREE.ShaderMaterial({
     uniforms: { ...share(...AIR_UNIFORMS), uOil: lamp.oil }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: `${AIR} varying vec3 vP,vN; varying float vW; void main(){ vP=position; vN=normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); vW=gl_Position.w; }`,
@@ -274,11 +289,11 @@ export function buildHouse(quality) {
   const frost = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.96), new THREE.ShaderMaterial({
     uniforms: share(...AIR_UNIFORMS), transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: `${AIR} varying vec2 vU; varying float vW; void main(){ vU=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); vW=gl_Position.w; }`,
-    fragmentShader: `${AIR} varying vec2 vU; varying float vW; void main(){ writeDepth(vW); vec2 q=vU; vec2 pane=vec2(abs(abs(q.x)-.24)/.23, q.y>.18?abs(q.y-.335)/.145:abs(q.y+.155)/.325);
+    fragmentShader: `${AIR} varying vec2 vU; varying float vW; void main(){ writeDepth(vW); vec2 q=vU; vec2 pane=vec2(abs(q.x)<.185?abs(q.x)/.174:abs(abs(q.x)-.33)/.137, q.y>.18?abs(q.y-.335)/.145:abs(q.y+.155)/.325);
       float e=pow(max(pane.x,pane.y),3.)*.7+pow(pane.x*pane.y,2.)*.9; float a=0.; vec2 s=q*26.; 
       for(int i=0;i<4;i++){ float n=1.-abs(vnoise(s)*2.-1.); a+=pow(n,7.)/float(i+1); s=mat2(1.4,1.1,-1.1,1.4)*s+3.; }
-      float f=smoothstep(.45,1.25,e+a*.32)*(.30+.7*a); vec3 c=vec3(.10,.15,.23)*1.3+vec3(1.,.55,.22)*uFlame*.34*exp(-dot(q+vec2(0.,.18),q+vec2(0.,.18))*7.);
-      gl_FragColor=vec4(c*(.6+a*.5),clamp(f,0.,1.)*.8); }`,
+      float f=smoothstep(.62,1.5,e+a*.22)*(.55+.45*a); vec3 c=vec3(.10,.15,.23)*1.3+vec3(1.,.55,.22)*uFlame*.34*exp(-dot(q+vec2(0.,.18),q+vec2(0.,.18))*7.);
+      gl_FragColor=vec4(c*(.8+a*.2),clamp(f,0.,1.)*.62); }`,
   })); frost.position.set(-0.245, 0.18, 0); frost.rotation.y = -Math.PI / 2; frost.renderOrder = 8; group.add(frost);
 
   // oil, falling
@@ -313,6 +328,7 @@ export function buildHouse(quality) {
     const t = lamp.pour.value, e = t * t * (3 - 2 * t);
     // from its place on the sill to the filler cap, tipping as it arrives
     can.position.set(0.05 + 0.02 * e, -0.295 + 0.17 * e, -0.27 + 0.085 * e);
+    mat.uniforms.uCan.value.set(can.position.x, can.position.z); mat.uniforms.uCanDown.value = 1 - e;
     can.rotation.set(0.55 * Math.max(0, e - 0.3) / 0.7, 0, 0);
     const tip = new THREE.Vector3(0, 0.17, 0.17).applyEuler(can.rotation).add(can.position);
     const len = Math.max(0.002, tip.y + 0.133); stream.visible = t > 0.6; stream.scale.y = len; stream.position.set(tip.x, tip.y - len / 2, tip.z);
