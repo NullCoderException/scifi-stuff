@@ -35,7 +35,7 @@ nav button{height:44px;padding:3px 12px 0;font-size:16px;opacity:.8}nav button:h
 .thing{position:absolute;left:0;top:0;width:0;height:0;visibility:hidden}
 .thing button{position:absolute;left:-22px;top:-22px;width:44px;height:44px}.thing button::before{content:"";position:absolute;inset:18px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 4px #ffffff26,0 0 14px #ffd9a0;transition:box-shadow .25s}
 .thing button:hover::before,.thing.open button::before{box-shadow:0 0 0 9px #ffffff30,0 0 18px #fff}
-.thing p{position:absolute;left:20px;top:-12px;width:max-content;max-width:min(250px,56vw);font-size:17px;line-height:1.35;opacity:0;transition:opacity .4s;pointer-events:none}.thing.left p{left:auto;right:20px;text-align:right}.thing b{display:block;font-weight:600}
+.thing p{position:absolute;left:24px;top:-20px;padding:9px 13px 7px;border-radius:6px;background:#150e08cc;width:max-content;max-width:min(250px,56vw);font-size:17px;line-height:1.35;opacity:0;transition:opacity .4s;pointer-events:none}.thing.left p{left:auto;right:24px;text-align:right}.thing b{display:block;font-weight:600}
 .thing.open p,.thing button:hover+p{opacity:1}.thing.open,.thing:hover{z-index:3}
 #things.off{opacity:0;pointer-events:none}#things.off *{pointer-events:none}
 #intro{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 7vw 4vh;pointer-events:none;transition:opacity 1.2s,visibility 1.2s;background:linear-gradient(90deg,#0a0502b8,#0a050200 66%)}

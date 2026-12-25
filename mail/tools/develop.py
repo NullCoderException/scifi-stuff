@@ -20,9 +20,10 @@ def film(x):
     x = x @ A.T.astype('f'); x = (x * (x + .0245786) - .000090537) / (x * (.983729 * x + .4329510) + .238081); x = np.clip(x @ B.T.astype('f'), 0, 1); return np.where(x < .0031308, x * 12.92, 1.055 * x ** (1 / 2.4) - .055)
 
 # The eye half adjusts to the colour of the light. These undo half of it.
-ADAPT = {'dov': (.76, 1.02, 1.72), 'ines': (.96, 1.0, 1.05)}
+# The grown tree throws green on everything round it, more than an eye would notice, so those two get less.
+ADAPT = {'dov': (.76, 1.02, 1.72), 'dov3': (.82, .93, 1.55), 'dov4': (.82, .93, 1.55), 'ines': (.96, 1.0, 1.05)}
 def develop(path, gain=None, target=.14):
-    c, z = read_exr(path); c = np.nan_to_num(c) * np.array(ADAPT['dov' if 'dov' in os.path.basename(path) else 'ines'], 'f'); lum = c @ np.array([.2126, .7152, .0722], 'f'); g = gain or target / np.exp(np.log(lum[lum > 1e-6]).mean()); c = c * g
+    c, z = read_exr(path); c = np.nan_to_num(c) * np.array(ADAPT.get(os.path.basename(path)[:-4], ADAPT['dov' if 'dov' in os.path.basename(path) else 'ines']), 'f'); lum = c @ np.array([.2126, .7152, .0722], 'f'); g = gain or target / np.exp(np.log(lum[lum > 1e-6]).mean()); c = c * g
     # hold the lit patch back a little, the way an eye would
     l = np.maximum(c.max(-1, keepdims=True), 1e-6); c = c * np.where(l > .8, (.8 + 1.6 * np.log1p((l - .8) / 1.6)) / l, 1); return film(c), z, g
 
