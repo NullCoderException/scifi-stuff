@@ -27,7 +27,9 @@ def spread(a, mask):
 def encode(a, path, q, scale=None, size=None):
     m = scale or float(np.percentile(a.max(-1), 99.99)) * 1.05 + 1e-6; e = np.clip(np.log2(np.maximum(a / m, 1e-9)) / STOPS + 1, 0, 1); im = Image.fromarray((e[::-1] * 255 + .5).astype(np.uint8))
     if size: im = im.resize(size, Image.LANCZOS)
-    im.save(path, quality=q, method=4); im.resize((im.width // 2, im.height // 2), Image.BOX).save(path.replace('.webp', '.s.webp'), quality=q, method=4); return round(m, 5)
+    im.save(path, quality=q, method=4)
+    if not size: im.resize((im.width // 2, im.height // 2), Image.BOX).save(path.replace('.webp', '.s.webp'), quality=q, method=4)
+    return round(m, 5)
 def oct_(n):
     n = n / (np.abs(n).sum(1, keepdims=True) + 1e-12); x, y = n[:, 0].copy(), n[:, 1].copy(); k = n[:, 2] < 0; x[k], y[k] = (1 - np.abs(n[k, 1])) * np.where(n[k, 0] >= 0, 1, -1), (1 - np.abs(n[k, 0])) * np.where(n[k, 1] >= 0, 1, -1); return np.round((np.stack([x, y], 1) * .5 + .5) * 255).astype(np.int64)
 class Bytes:
