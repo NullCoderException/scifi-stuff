@@ -47,3 +47,12 @@ The ring is 3.7 million kilometres across because that is the size at which one 
 Add `?still` to the address to stop the draw loop and render single frames from the console with `still({ s: 13.566 })`; `await bench(13.566)` gives milliseconds per frame.
 
 three.js (MIT) is vendored in `vendor/`.
+
+## The storybook
+
+`storybook/` is the cover and contents: a pop-up book with one cut-paper scene for each chapter. One Slow Thought is chapter one. Serve the repo and open `/storybook/`.
+
+- `storybook/src/chapters.js` holds the titles and blurbs. A chapter without a `link` shows as still being made.
+- `tools/popup.py storybook/paper.json` cuts the paper. It needs `shapely`.
+- `storybook/src/book.js` folds it. Each pop-up is a V-fold solved for the angle of the pages, so it opens and shuts the way card does.
+- `storybook/vendor` is a link to `vendor/`.

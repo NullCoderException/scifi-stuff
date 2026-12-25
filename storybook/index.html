@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Small Stories from a Very Large Place</title>
+<meta name="claude:search" content="The cover and contents of a science fiction storybook, shown as a 3D pop-up book on a dark wooden table by lamplight. Turn the pages with the arrows, a swipe or the chapter list, and each chapter folds up as a cut-paper scene: a house under a ringworld, a ship's funeral, letters between two ships, a museum. Finished chapters open from their page.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..400&display=swap">
+<link rel="stylesheet" href="book.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="A pop-up book on a table, lit by a lamp"></canvas>
+<main>
+  <section id="page" aria-live="polite">
+    <h1>Small Stories from a Very Large Place</h1>
+    <p id="blurb"></p>
+    <p id="act"></p>
+  </section>
+  <nav aria-label="Chapters">
+    <button id="back" aria-label="Previous page">←</button>
+    <ol id="list"></ol>
+    <button id="on" aria-label="Next page">→</button>
+  </nav>
+</main>
+<script type="module" src="src/book.js"></script>
+</body>
+</html>

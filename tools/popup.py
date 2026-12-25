@@ -1,0 +1,134 @@
+"""Cut the paper for the storybook's pop-ups.
+
+    python tools/popup.py storybook/paper.json
+
+A page is 1 wide. Every fold is a V across the gutter: `g` is where it sits (-0.7 far edge, 0.7 near edge),
+`b` how far it is bent. A fold holds sheets, back to front; x runs across both pages, y is up.
+"""
+import sys, json, math
+import numpy as np
+from shapely.geometry import Polygon, MultiPolygon, Point, LineString, box
+from shapely.ops import unary_union as U
+from shapely import affinity as A
+
+R = np.random.RandomState(4)
+def P(*p): return Polygon(p).buffer(0)
+def cut(s, r=.004): return s.buffer(-r).buffer(2 * r).buffer(-r)          # scissors don't make perfect corners
+def at(s, x=0, y=0, k=1, a=0): return A.translate(A.rotate(A.scale(s, k, k, origin=(0, 0)), a, origin=(0, 0)), x, y)
+def flip(s): return A.scale(s, -1, 1, origin=(0, 0))
+def disc(x, y, r): return Point(x, y).buffer(r, 48)
+def ell(x, y, a, b): return A.translate(A.scale(Point(0, 0).buffer(1, 48), a, b), x, y)
+def ridge(x0, x1, f, n=90, base=0): x = np.linspace(x0, x1, n); return Polygon([(x0, base)] + [(q, max(base + .01, f(q))) for q in x] + [(x1, base)]).buffer(0)
+def wave(seed, *amp):
+    r = np.random.RandomState(seed); ph = r.uniform(0, 6.28, len(amp)); return lambda x: sum(a * math.sin(x * 2.6 * 1.9 ** i + ph[i]) for i, a in enumerate(amp))
+def star(r, n=5, k=.42): return Polygon([(math.sin(i * math.pi / n) * r * (1 if i % 2 == 0 else k), math.cos(i * math.pi / n) * r * (1 if i % 2 == 0 else k)) for i in range(2 * n)])
+def spruce(h, seed=0):
+    r = np.random.RandomState(seed); n = 5; s = [box(-.03 * h, 0, .03 * h, .2 * h)]
+    for i in range(n): y = h * (.10 + .165 * i); w = h * (.27 - .042 * i); s.append(P((-w, y - .015 * h), (-w * .55, y + .03 * h), (0, y - .005 * h), (w * .55, y + .03 * h), (w, y - .015 * h), (.02 * h, y + h * (.30 if i < n - 1 else .24)), (-.02 * h, y + h * (.30 if i < n - 1 else .24))))
+    return U(s)
+def snowy(h):
+    s = []
+    for i in range(5): y = h * (.10 + .165 * i); w = h * (.27 - .042 * i); s.append(P((-w, y - .012 * h), (-w * .55, y + .035 * h), (-w * .1, y + .01 * h), (-.03 * h, y + .15 * h), (-w * .45, y + .10 * h)))
+    return U(s)
+def person(h, lean=0): return U([A.rotate(U([Polygon([(-.13 * h, 0), (-.10 * h, .55 * h), (-.07 * h, .74 * h), (.07 * h, .74 * h), (.10 * h, .55 * h), (.13 * h, 0)]), disc(0, .86 * h, .105 * h)]), lean, origin=(0, 0))])
+SPREADS = []
+def spread(**k): SPREADS.append(dict(folds=[], **k)); return SPREADS[-1]
+def fold(g, b, *sheets, glow=None): SPREADS[-1]['folds'].append(dict(g=g, b=b, sheets=list(sheets), **({'lamp': glow} if glow else {})))
+def sheet(s, color, lit=0, z=None, r=.002): return dict(s=cut(s, r) if r else s, c=color, e=lit, z=z)
+
+# ------------------------------------------------------------ one: the house under the ring
+spread(left='#dfe8ef', right='#dfe8ef')
+sky = U([Polygon([(-.93, 0), (-.93, .50)] + [(x, .50 + .36 * math.sqrt(max(0, 1 - (x / .93) ** 2))) for x in np.linspace(-.92, .92, 60)] + [(.93, .50), (.93, 0)])])
+holes = []
+while len(holes) < 78:
+    x, y = R.uniform(-.88, .88), R.uniform(.24, .84)
+    if sky.buffer(-.03).contains(Point(x, y)) and abs(x) > .014 and all(math.hypot(x - a, y - b) > .05 for a, b, _ in holes): holes.append((x, y, R.uniform(.0035, .010)))
+stars = U([at(star(q * 1.5, 4, .35), x, y) if q > .0075 else disc(x, y, q * .7) for x, y, q in holes])
+fold(-.56, -.16, sheet(sky.buffer(-.012), '#ffe6b0', 1, r=0), sheet(sky.difference(stars), '#1d3a66', r=0))
+arch = ell(0, .06, .70, .80).difference(ell(0, .06, .585, .715)).intersection(box(-1, 0, 1, 1)); land = []
+for i in range(46): a = R.uniform(.05, 3.09); q = R.uniform(.86, .99); land.append(at(ell(0, 0, R.uniform(.02, .055), R.uniform(.008, .02)), .70 * q * math.cos(a) * .985, .06 + .80 * q * math.sin(a) * .985, 1, math.degrees(a) + 90))
+fold(-.42, -.18, sheet(arch, '#6fc0f5'), sheet(U(land).intersection(arch.buffer(-.012)), '#3f9a72'))
+f = wave(3, .085, .05, .028, .012); m = ridge(-.95, .95, lambda x: .27 + f(x) + .20 * abs(x) ** 1.4); j = wave(12, .02, .02, .02, .02, .016)
+fold(-.30, -.16, sheet(m, '#4f6f96'), sheet(m.intersection(ridge(-.95, .95, lambda x: 2, base=0).difference(ridge(-.95, .95, lambda x: .235 + f(x) * .55 + .16 * abs(x) ** 1.4 + 1.3 * j(x * 3)))), '#f4f7fa'))
+f2 = wave(8, .03, .018, .01); back = [ridge(-.95, .95, lambda x: .075 + f2(x) + .05 * abs(x))]; tr, sn = [], []
+for i, x in enumerate(np.r_[np.linspace(-.90, -.36, 8), np.linspace(.30, .92, 9)]): h = R.uniform(.24, .40) * (.8 + .4 * abs(x)); y = .035 + f2(x) * .8; tr.append(at(spruce(h, i), x, y)); sn.append(at(snowy(h), x, y))
+fold(-.12, .15, sheet(U(back + tr), '#2c4f5c'), sheet(U(sn), '#eef4f8'), sheet(back[0], '#eaf1f6'))
+wall = box(-.20, 0, .20, .165); win = box(-.115, .055, -.03, .125); bars = U([box(-.076, .055, -.069, .125), box(-.115, .087, -.03, .094)]); door = U([box(.05, 0, .12, .125)])
+roof = P((-.255, .150), (0, .315), (.255, .150), (.235, .128), (0, .278), (-.235, .128)); gable = P((-.20, .16), (0, .29), (.20, .16)); chim = box(.09, .22, .135, .335)
+logs = U([box(-.215, y, .215, y + .0035) for y in np.arange(.026, .27, .028)]).intersection(U([wall, gable]))
+fold(.10, .12, sheet(win.buffer(.004), '#ffd27a', 1), sheet(U([wall, gable, chim]).difference(win), '#8a5a3c'), sheet(U([logs.difference(U([win.buffer(.012), door.buffer(.006)])), bars, win.buffer(.010).difference(win)]), '#5f3a26', r=0), sheet(door, '#a83c32'), sheet(U([roof, box(.082, .325, .143, .345)]), '#ffffff'), glow=[-.07, .09, .10])
+f3 = wave(5, .014, .010, .005); fence = U([box(x - .006, 0, x + .006, .135) for x in np.linspace(-.86, -.30, 8)] + [LineString([(-.9, y + .006), (-.6, y - .004), (-.27, y + .004)]).buffer(.005) for y in (.075, .110)])
+fold(.33, .13, sheet(fence, '#6d4a35'), sheet(U([at(spruce(.36, 40), .66, .02), at(spruce(.27, 41), .84, .02)]), '#2f5a5e'), sheet(U([at(snowy(.36), .66, .02), at(snowy(.27), .84, .02)]), '#ffffff'), sheet(ridge(-.93, .93, lambda x: .040 + f3(x) + .02 * abs(x)), '#ffffff'))
+
+# ------------------------------------------------------------ two: the ship called No Trouble At All
+spread(left='#5a2f3f', right='#5a2f3f')
+fold(-.56, -.15, sheet(U([Polygon([(-.94, 0), (-.94, .38)] + [(x, .38 + .30 * (1 - (x / .94) ** 2)) for x in np.linspace(-.94, .94, 60)] + [(.94, .38), (.94, 0)])]), '#d9705a'), sheet(disc(.34, .40, .155), '#ffd9a0', 1), sheet(U([ell(x, y, a, .022) for x, y, a in ((-.5, .47, .26), (-.32, .50, .17), (.32, .34, .30), (.50, .37, .20), (-.62, .26, .24), (.08, .22, .22))]), '#f2a184'))
+hull = Polygon([(-.90, .34), (-.86, .43), (-.70, .455), (-.52, .46), (-.52, .55), (-.40, .565), (-.40, .66), (-.31, .67), (-.31, .80), (-.24, .82), (-.24, .92), (-.17, .92), (-.17, .80), (-.05, .78), (-.05, .67), (.12, .655), (.12, .56), (.33, .545), (.33, .465), (.62, .45), (.82, .42), (.92, .36), (.84, .27), (.62, .19), (.25, .135), (-.2, .125), (-.58, .17), (-.80, .25)]); legs = U([box(x - .012, 0, x + .012, .22) for x in (-.5, -.17, .17, .5)])
+rows = [box(x, y, x + .012, y + .017) for y in np.arange(.205, .90, .036) for x in np.arange(-.88, .90, .026)]; inner = hull.buffer(-.022); lit = [w for w in rows if inner.contains(w) and not (w.bounds[0] < .008 and w.bounds[2] > -.008)]; keep = [w for w in lit if R.rand() < .80]; warm = [w for w in keep if w.bounds[0] > -.30 or R.rand() < .3]
+fold(-.30, -.14, sheet(legs, '#241a2e'), sheet(hull.buffer(-.012), '#ffcf7d', .9, r=0), sheet(hull.difference(U(warm)), '#33243f', r=0), sheet(U([LineString([(-.86, .40), (0, .435 if 0 else .43), (.90, .385)]).buffer(.0045), LineString([(-.80, .285), (0, .185), (.80, .29)]).buffer(.004), LineString([(-.205, .92), (-.205, 1.0)]).buffer(.004), box(-.52, .458, .33, .466)]), '#6d4a63', r=0))
+def sea(seed, y, amp, n=15):
+    s = [box(-.94, 0, .94, y)]
+    for i in range(n): x = -.94 + 1.88 * (i + .5) / n; s.append(ell(x, y, .068, amp))
+    return U(s).intersection(box(-.94, 0, .94, 1))
+def boat(k): return at(U([P((-.10, .045), (.10, .045), (.075, 0), (-.075, 0))]), 0, 0, k)
+def crew(k, n): return at(U([at(person(.085 + .015 * (i % 2)), -.055 + .11 * i / max(1, n - 1), .03) for i in range(n)]), 0, 0, k)
+def fleet(xs, y, k): return U([at(boat(k), x, y) for x in xs]), U([at(crew(k, 2 + i % 3), x, y) for i, x in enumerate(xs)])
+b, c = fleet([-.78, -.52, -.24, .26, .50, .76], .085, .8); fold(-.06, .13, sheet(c, '#1f1830'), sheet(b, '#7d3b3f'), sheet(sea(1, .085, .018, 17), '#8d4a5a'))
+b, c = fleet([-.66, -.34, .40, .74], .080, 1.05); fold(.14, .13, sheet(c, '#1f1830'), sheet(b, '#a8553f'), sheet(sea(2, .078, .020, 15), '#743a50'))
+b = at(boat(1.5), 0.0, .055); one = at(person(.20), -.055, .10); lamp = U([box(.052, .165, .078, .205), LineString([(-.04, .19), (.065, .232), (.065, .205)]).buffer(.004)])
+fold(.36, .12, sheet(one, '#1a1428'), sheet(lamp, '#ffe2a0', 1), sheet(b, '#c96f45'), sheet(sea(3, .058, .020, 13), '#5b2d45'), glow=[.065, .19, .05])
+
+# ------------------------------------------------------------ three: letters between two ships
+spread(left='#e9d9b0', right='#e9d9b0')
+swirl = U([ell(0, .42, .92, .43)]); dust = [disc(R.uniform(-.85, .85), R.uniform(.1, .8), R.uniform(.004, .011)) for _ in range(90)]
+fold(-.56, -.15, sheet(U([swirl, box(-.90, 0, .90, .42)]), '#12564f'), sheet(U([d for d in dust if swirl.buffer(-.02).contains(d)]), '#e8d79a'))
+rings = [ell(0, .40, .78 - .13 * i, .36 - .06 * i).difference(ell(0, .40, .765 - .13 * i, .346 - .06 * i)) for i in range(5)]
+fold(-.42, -.16, sheet(U(rings + [box(-.012, 0, .012, .40), LineString([(-.77, .4), (.77, .4)]).buffer(.006)]), '#d9a441'))
+def ship3(): return U([ell(0, 0, .165, .042), P((-.12, .02), (-.215, .085), (-.19, 0), (-.215, -.085), (-.12, -.02)), P((.02, .03), (-.06, .115), (-.085, .03)), P((.02, -.03), (-.06, -.115), (-.085, -.03))])
+def ports(): return U([disc(x, .004, .0105) for x in np.linspace(-.10, .11, 6)])
+s1, p1 = ship3(), ports(); L = at(flip(s1), -.70, .60, 1.15, -8); Lp = at(flip(p1), -.70, .60, 1.15, -8); Rr = at(s1, .70, .60, 1.15, 8); Rp = at(p1, .70, .60, 1.15, 8); st = U([box(-.715, 0, -.695, .60), box(.695, 0, .715, .60)])
+fold(-.24, -.13, sheet(st, '#a9792c'), sheet(U([L, Rr]).buffer(-.01), '#fff0b8', 1), sheet(U([L, Rr]).difference(U([Lp, Rp])), '#c8432f', r=0))
+def env(k): w, h = .072 * k, .048 * k; return box(-w, -h, w, h)
+def flap(k): w, h = .072 * k, .048 * k; return U([LineString([(-w, h), (0, -.1 * h), (w, h)]).buffer(.0035 * k)])
+def seal(k): return disc(0, -.008 * k, .0125 * k)
+def flock(pts): return U([at(env(k), x, y, 1, a) for x, y, k, a in pts]), U([at(flap(k), x, y, 1, a) for x, y, k, a in pts]), U([at(seal(k), x, y, 1, a) for x, y, k, a in pts])
+def string(pts): pts = sorted(pts); return U([LineString([(x, y) for x, y, *_ in pts]).buffer(.0028)])
+for g, bb, n, y0, up, k, col, ph in ((-.08, .13, 8, .30, .24, .80, '#f6ecd2', 0), (.12, .13, 7, .20, .15, .95, '#ffffff', .5), (.32, .12, 5, .115, .055, 1.15, '#fff7e2', 0)):
+    pts = [(x, y0 + up * (1 - (x / .85) ** 2) + .018 * math.sin(i * 2.4), k, 11 * math.sin(i * 1.9 + ph) ) for i, x in enumerate(np.linspace(-.82, .82, n) if n % 2 == 0 else [q for q in np.linspace(-.80, .80, n + 1)])]
+    e, fl, se = flock(pts); posts = U([box(x - .0045, 0, x + .0045, y) for x, y, *_ in pts]); fold(g, bb, sheet(U([posts, string(pts)]), '#a9792c'), sheet(e, col), sheet(fl, '#b9a57c', r=0), sheet(se, '#c8432f'))
+
+# ------------------------------------------------------------ four: the museum
+spread(left='#c9d8c2', right='#c9d8c2')
+def arch4(x, w, h): return U([box(x - w, 0, x + w, h - w), disc(x, h - w, w)])
+hall = U([box(-.93, 0, .93, .62), P((-.93, .62), (0, .93), (.93, .62))]); bays = U([arch4(x, .085, .46) for x in (-.78, -.56, -.34, .34, .56, .78)] + [disc(-.0, .74, .0001)])
+fold(-.54, -.15, sheet(hall.buffer(-.02), '#ffe9b8', .75), sheet(hall.difference(bays), '#6f9a86'), sheet(U([box(-.95, .595, .95, .635), LineString([(-.94, .625), (0, .935), (.94, .625)]).buffer(.014)]), '#f3ead2'))
+cols = [U([box(x - .026, .03, x + .026, .52), box(x - .045, 0, x + .045, .035), box(x - .045, .50, x + .045, .54)]) for x in (-.86, -.60, .60, .86)]
+fold(-.34, -.14, sheet(U(cols + [box(-.90, .54, .90, .585)]), '#f3ead2'))
+case = U([box(-.36, .055, .36, .56)]); glassy = case.difference(box(-.345, .075, .345, .545)); chair = U([box(-.04, .10, .20, .20), Polygon([(.14, .10), (.24, .10), (.25, .40), (.20, .43), (.15, .40)]), box(-.05, .20, .13, .235), box(-.03, .07, -.01, .10), box(.19, .07, .21, .10)])
+who = U([disc(.085, .425, .036), Polygon([(.05, .22), (.055, .37), (.115, .385), (.145, .34), (.14, .22)]), Polygon([(.12, .22), (-.055, .215), (-.075, .085), (-.045, .085), (-.025, .175), (.12, .175)]), LineString([(.10, .35), (.03, .30), (-.02, .325)]).buffer(.012)]); bk = P((-.055, .30), (-.012, .325), (.028, .30), (.028, .355), (-.012, .375), (-.055, .355)); lampf = U([box(-.232, .075, -.222, .43), box(-.262, .07, -.192, .085)]); shade = P((-.285, .40), (-.169, .40), (-.195, .475), (-.259, .475)); table = U([box(-.20, .19, -.10, .20), box(-.155, .07, -.145, .19), box(-.17, .20, -.135, .235)])
+fold(-.10, .10, sheet(case.buffer(-.01), '#e8b98f'), sheet(U([lampf, table]), '#5a4a3a'), sheet(shade, '#fff0b0', 1), sheet(chair, '#4d7a8a'), sheet(who, '#7a2f3a'), sheet(disc(.085, .425, .036), '#c98f6a'), sheet(bk, '#fffaf0'), sheet(U([glassy, box(-.40, 0, .40, .06), box(-.38, .555, .38, .59)]), '#b88a3a'), glow=[-.22, .40, .08])
+def tall(h): return U([ell(0, h * .42, h * .10, h * .42), ell(0, h * .93, h * .085, h * .07)] + [LineString([(0, h * .6), (s * h * .20, h * .45), (s * h * .16, h * .25)]).buffer(h * .014) for s in (-1, 1)])
+def orb(h): return U([disc(0, h * .72, h * .2), LineString([(0, .5 * h), (0, 0)]).buffer(h * .012), ell(0, h * .72, h * .36, h * .055), box(-h * .1, 0, h * .1, h * .03)])
+def many(h): return U([ell(0, h * .60, h * .20, h * .30)] + [LineString([(q * h * .05, h * .4), (q * h * .11, h * .18), (q * h * .09, 0)]).buffer(h * .013) for q in (-2, -1, 0, 1, 2)] + [LineString([(q * h * .05, h * .86), (q * h * .10, h * 1.02)]).buffer(h * .011) for q in (-1, 1)] + [disc(q * h * .10, h * 1.02, h * .028) for q in (-1, 1)])
+def wing(h): return U([person(h), P((-.05 * h, .70 * h), (-.36 * h, .95 * h), (-.30 * h, .45 * h), (-.08 * h, .35 * h)), P((.05 * h, .70 * h), (.36 * h, .95 * h), (.30 * h, .45 * h), (.08 * h, .35 * h))])
+A1 = [(tall(.44), -.80), (orb(.30), -.58), (wing(.27), .56), (many(.34), .80)]; A2 = [(person(.20), -.70), (many(.24), -.46), (person(.13), -.27), (orb(.21), .33), (tall(.32), .54), (person(.17), .72), (wing(.21), .87)]
+fold(.12, .13, sheet(U([at(s, x, .0) for s, x in A1] + [box(-.92, 0, -.48, .012), box(.48, 0, .92, .012)]), '#2f5d62'), sheet(U([disc(-.58, .216, .022), disc(-.80, .409, .010), disc(.80, .215, .026)]), '#ffe9b8', .8))
+fold(.34, .13, sheet(U([at(s, x, .0) for s, x in A2] + [box(-.90, 0, .92, .014)]), '#c4573f'), sheet(U([disc(.33, .151, .016), disc(-.46, .15, .020), disc(.54, .298, .008)]), '#fff0c8', .8))
+
+# ------------------------------------------------------------ out
+def poly(s):
+    out = []
+    for p in (s.geoms if hasattr(s, 'geoms') else [s]):
+        if p.geom_type != 'Polygon' or p.area < 4e-6: continue
+        p = p.simplify(.0006); ring = lambda c: [round(float(v) * 1e4) for q in list(c.coords)[:-1] for v in q]
+        out.append([ring(p.exterior)] + [ring(h) for h in p.interiors])
+    return out
+half = {-1: box(-2, -1, -.0006, 3), 1: box(.0006, -1, 2, 3)}; data = []
+for sp in SPREADS:
+    folds = []
+    for fo in sp['folds']:
+        sh = []
+        for i, s in enumerate(fo['sheets']): sh.append(dict(c=s['c'], e=s['e'], z=i, L=poly(s['s'].intersection(half[-1])), R=poly(s['s'].intersection(half[1]))))
+        folds.append(dict(g=fo['g'], b=fo['b'], sheets=sh, **({'lamp': fo['lamp']} if 'lamp' in fo else {})))
+    data.append(dict(left=sp['left'], right=sp['right'], folds=folds))
+json.dump(data, open(sys.argv[1], 'w'), separators=(',', ':')); print(len(data), 'spreads', sum(len(f['sheets']) for s in data for f in s['folds']), 'sheets')
