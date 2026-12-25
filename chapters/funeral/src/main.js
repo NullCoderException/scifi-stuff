@@ -142,7 +142,10 @@ let tick = 0, last = 0; const clear = () => { R.setRenderTarget(post.main); R.se
 function frame(t) {
   requestAnimationFrame(frame); if (Q.has('shot') && !window.live) return; const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; step(dt); adapt(dt);
 }
-function adapt(dt) { if (document.hidden || Q.has('shot') || mode === 'between') return; slow = slow * .97 + dt * .03; if (now > (adapt.t || 6) && slow > .0195 && scale > .62) { scale = Math.max(.62, scale * .86); size(); adapt.t = now + 3; slow = .014; } }
+function adapt(dt) { if (document.hidden || Q.has('shot') || mode === 'between') return; slow = slow * .97 + dt * .03; if (now < (adapt.t || 6)) return;
+  const top = small ? 1 : 1.5, to = v => { scale = v; size(); slow = .0167; };
+  if (slow > .0195 && scale > .62) { to(Math.max(.62, scale * .86)); adapt.t = now + 3; adapt.wait = Math.min(120, (adapt.wait || 6) * 2); adapt.up = now + adapt.wait; }   // each drop makes the next climb wait longer
+  else if (slow < .0178 && scale < top && now > adapt.up) { to(Math.min(top, scale / .86)); adapt.t = now + 2; adapt.up = now + 6; } }
 function step(dt) {
   now += dt; tick++; if (fadeV !== fadeTo) { fadeV = fadeTo > fadeV ? Math.min(fadeTo, fadeV + dt * fadeK) : Math.max(fadeTo, fadeV - dt * fadeK); } if (fadeV === fadeTo && fadeR) { const r = fadeR; fadeR = null; r(); } post.mOut.uniforms.uFade.value = smooth(0, 1, fadeV);
   const due = timers.filter(x => x.t <= now); timers = timers.filter(x => x.t > now); due.forEach(x => x.r()); if (hintT && now > hintT) { hintT = 0; hintOff(); } speak(); body.classList.toggle('still', now - me.looked > 5 && mode !== 'title' && !touch);
