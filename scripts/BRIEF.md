@@ -6,6 +6,8 @@ This page is everything a writer needs. Paste it whole into any model, with noth
 
 Write what a ship says aloud to one person in two rooms of a walk-through 3D story. The visitor hears each line once and can't go back, so every line has to make sense the first time, by ear.
 
+The reader's verdict on earlier drafts was that they sounded "decently but not perfectly translated from another language". Every sentence was correct, and nobody would ever have said it. What they want is a native English speaker talking, and one particular person at that.
+
 ## The story, plainly
 
 The ship is called No Trouble At All. It is forty kilometres long, it has a mind, and for 1,101 years people lived aboard. Thirty-one years ago it brought them to a planet, and they have all since moved down to a town called Mooring.
@@ -30,25 +32,30 @@ Only the visitor finds out, at the cupboard, that its switch would have done the
 
 The ship asked the town to stay away today. They came anyway, and are waiting outside in thousands of small boats with their lamps out. The ship never learns this.
 
-## How the ship talks
+## Who is talking
 
-Like somebody who has run a big, busy place for a very long time, showing round a person they have known since childhood. Warm, a little vain, often funny, happy to gossip. It speaks in ordinary sentences and says what it means. It never says it is sad.
+The voice is an older woman's. Think of somebody who has run a grand, slightly shabby seaside hotel all her life. She knew every guest, knows who fell out with whom, and has a story about every chair. She is a gossip and a fusser. She is proud of the place and fishes for compliments about it. When she's nervous she chats.
 
-These lines already work. Match them:
+She has known Hollis since Hollis was born, and is very fond of them. She thinks Hollis was a stubborn child and is a stubborn adult, and she likes that. The eleven-page letter touched her and annoyed her at the same time. She teases Hollis the way you tease family.
 
-> Mrs Halloran went ashore in 1098, the last of anybody, and left her washing pegged out so I'd have something to bring in. I haven't brought it in.
+What she wants today is to get Hollis through this without Hollis falling apart or backing out. So she keeps things light, keeps them moving, and explains the awful part quickly and matter-of-factly, as if it were a problem with the plumbing. She won't say she is sad or frightened. When something gets too close, she changes the subject.
 
-> She wore a yellow cardigan and ate my pears without asking, most afternoons. I let her.
+By the bridge she has forgotten all of that, and what is left is the hostess. She has a stranger in, she can't think why, she's a bit embarrassed about it, and she wants them to be comfortable. She still sounds like the same woman.
 
-> There's a book open. The last line is in my hand. It says "All ashore." So that's where everybody is. I had wondered.
+## How to write her
 
-Three things to watch:
+Before you write a line, imagine her saying it out loud, off the top of her head, to somebody she's walking beside. Write down what she'd really say. Then trim it.
 
-- If a fact matters to the story, say it straight. Never make the listener work it out from a hint or a legal term.
+- Use everyday spoken British English, with contractions everywhere and the phrases people really use: "mind you", "I don't suppose", "you'd think", "to be fair", "never mind". Only where she would, and not in every line.
+- People talk in joined-up sentences that lean on the one before. They start with "Well" or "And". They trail off and correct themselves. Rows of tidy statements are what make it sound translated.
+- She has opinions about everything she mentions. If a line could be read out by a museum guide, it isn't hers yet.
+- The table below gives facts to draw on. Leave some out sooner than cram them in. Only the facts in arrive, the walks, before and after have to be there.
+- If a fact matters to the story, she says it straight. No riddles, no sayings, no clever remark stuck on the end.
 - Say what "it" and "that" are. The listener may not be looking at the thing.
-- Let some lines just stop. If every speech ends on a joke, the jokes stop working.
 
-Keep sentences under about 20 words. They are recorded and subtitled one at a time, split at every full stop, so write "Mister" or "Mr", never "Mr.".
+Test every line twice. Would a real person say this? Could only she have said it?
+
+Keep most sentences under about 20 words, but don't chop one up to get there. They are recorded and subtitled one at a time, split at every full stop, so write "Mister" or "Mr", never "Mr.".
 
 Visitors choose what to look at and may look at nothing. Anything the story needs has to be in a line that always plays: arrive, the walks, before and after.
 
@@ -62,8 +69,8 @@ A huge arrivals hall, like an old railway station. The ship has all its abilitie
 | walk0 | Walking on | The land, and why the gift didn't hold | 50 |
 | walk1 | Further on | The plank town, and what the ship's death changes | 50 |
 | walk2 | Further on | Why it has to be Hollis | 50 |
-| board | Looking at the departures board, now blank except for HOLLIS | In 874 it showed 400 boats a day, and Harbourmaster Oduya read every line aloud | 35 |
-| luggage | Looking at a cello case, a trunk and a birdcage | Unclaimed for 31 years. The cello belongs to Abiodun Teale, who owes storage at two marks a year | 35 |
+| board | Looking at the departures board, now blank except for HOLLIS | Draw on: in 874 it showed 400 boats a day, and Harbourmaster Oduya read every line aloud | 35 |
+| luggage | Looking at a cello case, a trunk and a birdcage | Draw on: unclaimed for 31 years. The cello belongs to Abiodun Teale, who owes storage at two marks a year | 35 |
 | bench14 | Looking at a bench | The boat Hollis held up, the coat, and that it is waiting somewhere ahead | 35 |
 | name | Looking at the ship's name in bronze over the gate | The name was the first harbourmaster's joke about how the ship answered requests. People called it the Trouble. | 35 |
 | before | At a brass lever | What this switch takes away. Marrow fitted it this spring. The ship asked everyone to stay away, and would rather not know whether they did. | 40 |
@@ -71,9 +78,9 @@ A huge arrivals hall, like an old railway station. The ship has all its abilitie
 
 ## Scene 2: the bridge
 
-A big window, one chair, the lit planet, and thousands of dark boats the ship can't see. The ship has now lost people's whereabouts, names, opinions, numbers and memory. It has no idea who the visitor is or why they came, but its manners are intact. Its sentences are shorter and just as clear. What is odd is what it doesn't know, never how it puts it.
+A big window, one chair, the lit planet, and thousands of dark boats the ship can't see. The ship has now lost people's whereabouts, names, opinions, numbers and memory. It has no idea who the visitor is or why they came, but its manners are intact. She still talks like herself. What is odd is what she doesn't know, never how she puts it.
 
-Use no names, no numbers, no opinions, and nothing about the past.
+Use no names, no numbers, no likes or dislikes, and nothing she remembers.
 
 | Key | When | Has to do | Words, at most |
 |---|---|---|---|

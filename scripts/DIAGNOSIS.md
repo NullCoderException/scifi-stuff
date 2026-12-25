@@ -4,6 +4,8 @@ Read on 25 December 2026: every line of the four chapters and the cover. One fre
 
 ## The short version
 
+The reader's own words, after two sample drafts: "like it's decently but not perfectly translated from another language", and it has to be right for the character too. Clear isn't enough. The speech has to be natural English, and it has to belong to one particular person.
+
 The ship is the main problem. The letters have good voices, but the set-up and the sums lose people. One Slow Thought has a handful of knotty sentences. The Last Baseline's draft is already plain and needs only a light pass.
 
 A different model may help, but the old brief caused much of this, so a new model given the old brief would probably go the same way. It listed about thirty banned phrases and constructions, told the writer to cut any sentence that could be cut and to reveal things sideways, and named three very dry novelists to imitate. The safest way to satisfy all that is to be clipped and oblique. `BRIEF.md` replaces it.
