@@ -31,4 +31,5 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;user-s
 @media (pointer:coarse){.playing #stick.on{display:block}#say{bottom:max(3.4rem,8vh);width:min(30rem,calc(100vw - 2rem))}#stick{bottom:max(13rem,34vh)}#bar>button{padding:.7rem .55rem}#hint{bottom:1rem}}
 @media (max-height:520px){#title{bottom:4vh}#title p{margin-top:.8rem}#go{margin-top:1rem}#title h1 br{display:none}#stick{bottom:5rem}}
 @media (orientation:portrait){#title{left:0;right:0;bottom:0;max-width:none;padding:30vh 1.7rem 6vh;background:linear-gradient(#0000,#000c 45%,#000e)}}
-@media (min-aspect-ratio:1/1){#say{width:min(44rem,50vw)}}
+@media (min-aspect-ratio:1/1){#say{width:min(44rem,50vw)}#title .small{max-width:19rem}}
+#title p{text-shadow:0 0 3px #000,0 0 12px #000}
