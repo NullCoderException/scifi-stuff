@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { G, C, RING_CENTER, RING_R, smooth, lerp, windowed, LY } from './world.js';
 import { loadTerrain, buildRing, buildSky, buildNeighbours } from './ring.js';
 import { buildHouse, bakeShadow, lamp } from './house.js';
+import { loadCabin, lookAround } from './cabin.js';
+import { loadTrees } from './trees.js';
 import { buildBackdrop, buildShip, buildSwarm, buildHole, buildMail, buildGalaxy } from './space.js';
 import { viewAt, place, S_MIN, S_MAX } from './path.js';
 import { Post } from './post.js';
@@ -33,12 +35,12 @@ async function build() {
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping; renderer.autoClear = false; renderer.sortObjects = true;
   post = new Post(renderer, phone ? 2 : 4);
   say('Building the valley', 0.03); await pause();
-  await loadTerrain(renderer);
+  await Promise.all([loadTerrain(renderer), loadCabin(renderer), loadTrees(renderer)]);
   const it = buildRing(phone ? 0.62 : Math.min(1, quality)); let r; while (!(r = it.next()).done) { say('Building the valley', 0.03 + r.value * 0.5); await pause(); }
   near = new THREE.Scene(); ringGroup = r.value.mesh; ringGroup.renderOrder = -1; near.add(ringGroup);
   say('Building the house', 0.56); await pause();
   house = buildHouse(quality); near.add(house.group); bakeShadow(renderer, house.casters);
-  hood = buildNeighbours(); hood.points.renderOrder = 1; hood.spire.renderOrder = 0; near.add(hood.points, hood.spire); sky = new THREE.Scene(); sky.add(buildSky());
+  hood = buildNeighbours(); hood.points.renderOrder = 1; hood.spire.renderOrder = 0; near.add(hood.points, hood.spire); lookAround(renderer, near, [...house.veil, hood.points], G); sky = new THREE.Scene(); sky.add(buildSky());
   say('Placing the stars', 0.64); await pause();
   const back = buildBackdrop(quality), cr = new THREE.WebGLCubeRenderTarget(phone ? 512 : 1024, { type: THREE.HalfFloatType }), cc = new THREE.CubeCamera(0.1, 10, cr); cc.update(renderer, back.scene); cube = cr.texture;
   say('Building the archive', 0.70); await pause(); const hole = buildHole(cube);
