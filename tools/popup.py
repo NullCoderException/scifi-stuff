@@ -120,16 +120,34 @@ hall = U([box(-.93, 0, .93, .62), P((-.93, .62), (0, .93), (.93, .62))]); bays =
 fold(-.54, -.15, sheet(hall.buffer(-.02), '#ffe9b8', .75), sheet(hall.difference(bays), '#6f9a86'), sheet(U([box(-.95, .595, .95, .635), LineString([(-.94, .625), (0, .935), (.94, .625)]).buffer(.014)]), '#f3ead2'))
 cols = [U([box(x - .026, .03, x + .026, .52), box(x - .045, 0, x + .045, .035), box(x - .045, .50, x + .045, .54)]) for x in (-.86, -.60, .60, .86)]
 fold(-.34, -.14, sheet(U(cols + [box(-.90, .54, .90, .585)]), '#f3ead2'))
-case = U([box(-.36, .055, .36, .56)]); glassy = case.difference(box(-.345, .075, .345, .545)); chair = U([box(-.04, .10, .20, .20), Polygon([(.14, .10), (.24, .10), (.25, .40), (.20, .43), (.15, .40)]), box(-.05, .20, .13, .235), box(-.03, .07, -.01, .10), box(.19, .07, .21, .10)])
-who = U([disc(.085, .425, .036), Polygon([(.05, .22), (.055, .37), (.115, .385), (.145, .34), (.14, .22)]), Polygon([(.12, .22), (-.055, .215), (-.075, .085), (-.045, .085), (-.025, .175), (.12, .175)]), LineString([(.10, .35), (.03, .30), (-.02, .325)]).buffer(.012)]); bk = P((-.055, .30), (-.012, .325), (.028, .30), (.028, .355), (-.012, .375), (-.055, .355)); lampf = U([box(-.232, .075, -.222, .43), box(-.262, .07, -.192, .085)]); shade = P((-.285, .40), (-.169, .40), (-.195, .475), (-.259, .475)); table = U([box(-.20, .19, -.10, .20), box(-.155, .07, -.145, .19), box(-.17, .20, -.135, .235)])
-fold(-.10, .10, sheet(case.buffer(-.01), '#e8b98f'), sheet(U([lampf, table]), '#5a4a3a'), sheet(shade, '#fff0b0', 1), sheet(chair, '#4d7a8a'), sheet(who, '#7a2f3a'), sheet(disc(.085, .425, .036), '#c98f6a'), sheet(bk, '#fffaf0'), sheet(U([glassy, box(-.40, 0, .40, .06), box(-.38, .555, .38, .59)]), '#b88a3a'), glow=[-.22, .40, .08])
+# the kitchen, one wall left off, on its stage: Peg, the toaster, and the toast on its way up
+room = box(-.36, .055, .36, .56); opening = box(-.345, .075, .345, .545); hung = [-.20, .435]
+tiles = U([box(x, .30, x + .062, .335) for x in np.arange(-.335, .33, .070)]); shelf = U([box(.10, .425, .325, .435)] + [box(x, .435, x + w, .435 + h) for x, w, h in ((.125, .035, .05), (.172, .028, .034), (.212, .040, .058), (.268, .030, .040))])
+cooker = U([box(-.335, .07, -.225, .225), box(-.340, .222, -.220, .234)]); kettle = U([disc(-.285, .262, .030), box(-.315, .232, -.255, .250), LineString([(-.258, .255), (-.232, .280)]).buffer(.006), LineString([(-.308, .285), (-.285, .312), (-.262, .285)]).buffer(.0045)]); door5 = box(-.318, .095, -.242, .185)
+table = U([box(-.175, .195, .075, .210), box(-.160, .07, -.146, .2), box(.046, .07, .060, .2)]); toaster = U([box(-.110, .212, -.020, .262), disc(-.110 + .012, .256, .012), disc(-.020 - .012, .256, .012), box(-.024, .232, -.008, .240)])
+slot = box(-.095, .262, -.035, .267); toast = U([at(U([box(-.020, 0, .020, .034), disc(-.011, .036, .012), disc(.011, .036, .012)]), x, y, 1, r) for x, y, r in ((-.085, .345, 14), (-.036, .375, -12))])
+skirt = P((.128, .235), (.206, .235), (.232, .085), (.104, .085)); peg = U([P((.130, .23), (.128, .335), (.148, .358), (.188, .358), (.206, .335), (.204, .23)), LineString([(.136, .335), (.098, .300), (.082, .352)]).buffer(.011), LineString([(.200, .335), (.236, .306), (.246, .358)]).buffer(.011)])
+face5 = U([disc(.160, .396, .031), disc(.129, .392, .007), disc(.081, .362, .011), disc(.247, .368, .011), box(.142, .07, .156, .09), box(.180, .07, .194, .09)]); hair = U([disc(.170, .405, .037), disc(.204, .432, .018)]); fringe = disc(.170, .405, .038).difference(U([box(.09, .30, .24, .410), disc(.150, .400, .012)])); apron = P((.136, .30), (.180, .30), (.186, .235), (.196, .115), (.118, .115), (.130, .235))
+fold(-.10, .10, sheet(room.buffer(-.01), '#f0cf8e'), sheet(tiles, '#8fb8b0'), sheet(U([shelf, cooker]), '#4d7a8a'), sheet(U([kettle, door5]), '#c8432f'), sheet(U([box(hung[0] - .002, .47, hung[0] + .002, .55)]), '#5a4a3a'), sheet(P((-.255, .435), (-.145, .435), (-.180, .480), (-.220, .480)), '#fff0b0', 1), sheet(table, '#8a5a3c'), sheet(toaster, '#b9c4c4'), sheet(slot, '#3a3a3a', r=0), sheet(toast, '#b5702f'),
+     sheet(hair, '#e6e2d8'), sheet(face5, '#c98f6a'), sheet(U([skirt, peg]), '#3f5f8f'), sheet(apron, '#fffaf0'), sheet(fringe, '#e6e2d8'), sheet(U([room.difference(opening), box(-.40, 0, .40, .06), box(-.38, .555, .38, .59)]), '#b88a3a'), glow=[-.20, .42, .08])
 def tall(h): return U([ell(0, h * .42, h * .10, h * .42), ell(0, h * .93, h * .085, h * .07)] + [LineString([(0, h * .6), (s * h * .20, h * .45), (s * h * .16, h * .25)]).buffer(h * .014) for s in (-1, 1)])
 def orb(h): return U([disc(0, h * .72, h * .2), LineString([(0, .5 * h), (0, 0)]).buffer(h * .012), ell(0, h * .72, h * .36, h * .055), box(-h * .1, 0, h * .1, h * .03)])
 def many(h): return U([ell(0, h * .60, h * .20, h * .30)] + [LineString([(q * h * .05, h * .4), (q * h * .11, h * .18), (q * h * .09, 0)]).buffer(h * .013) for q in (-2, -1, 0, 1, 2)] + [LineString([(q * h * .05, h * .86), (q * h * .10, h * 1.02)]).buffer(h * .011) for q in (-1, 1)] + [disc(q * h * .10, h * 1.02, h * .028) for q in (-1, 1)])
 def wing(h): return U([person(h), P((-.05 * h, .70 * h), (-.36 * h, .95 * h), (-.30 * h, .45 * h), (-.08 * h, .35 * h)), P((.05 * h, .70 * h), (.36 * h, .95 * h), (.30 * h, .45 * h), (.08 * h, .35 * h))])
-A1 = [(tall(.44), -.80), (orb(.30), -.58), (wing(.27), .56), (many(.34), .80)]; A2 = [(person(.20), -.70), (many(.24), -.46), (person(.13), -.27), (orb(.21), .33), (tall(.32), .54), (person(.17), .72), (wing(.21), .87)]
-fold(.12, .13, sheet(U([at(s, x, .0) for s, x in A1] + [box(-.92, 0, -.48, .012), box(.48, 0, .92, .012)]), '#2f5d62'), sheet(U([disc(-.58, .216, .022), disc(-.80, .409, .010), disc(.80, .215, .026)]), '#ffe9b8', .8))
-fold(.34, .13, sheet(U([at(s, x, .0) for s, x in A2] + [box(-.90, 0, .92, .014)]), '#c4573f'), sheet(U([disc(.33, .151, .016), disc(-.46, .15, .020), disc(.54, .298, .008)]), '#fff0c8', .8))
+A1 = [(orb(.30), -.50), (wing(.27), .56), (many(.34), .80)]; A2 = [(person(.20), -.70), (many(.24), -.46), (person(.13), -.27), (orb(.21), .33), (tall(.32), .54), (person(.17), .72), (wing(.21), .87)]
+# Mr Lisle, who is thirty metres tall, sitting down so that the people behind can see
+lisle = U([P((-.93, 0), (-.95, .30), (-.90, .42), (-.83, .43), (-.76, .35), (-.74, .16), (-.76, 0)), ell(-.815, .495, .058, .070), P((-.85, .02), (-.80, .16), (-.655, .285), (-.615, .255), (-.625, .03), (-.57, .0), (-.70, 0), (-.695, .15), (-.75, .02)), LineString([(-.86, .36), (-.77, .25), (-.655, .29)]).buffer(.022)])
+fold(.12, .13, sheet(U([at(s, x, .0) for s, x in A1] + [lisle, box(-.95, 0, -.44, .012), box(.48, 0, .92, .012)]), '#2f5d62'), sheet(U([disc(-.50, .216, .022), disc(-.785, .507, .009), disc(.80, .215, .026)]), '#ffe9b8', .8))
+# one pupil, aged nine, in sixty birds, going past on a loop of wire
+rb = np.random.RandomState(9); loop = lambda t: ((1 - t) ** 2 * .93 + 2 * t * (1 - t) * .74 + t * t * .06, (1 - t) ** 2 * .06 + 2 * t * (1 - t) * .74 + t * t * .72)
+wire = LineString([(.93, 0)] + [loop(t) for t in np.linspace(0, 1, 40)]).buffer(.0018); way = []; tries = 0
+while len(way) < 60 and tries < 40000:
+    tries += 1; t = rb.uniform(0, 1); x, y = loop(t); w = .035 + .055 * math.sin(t * math.pi); x += rb.uniform(-w, w); y += rb.uniform(-w, w)
+    if .02 < x < .95 and y > .05 and all(math.hypot(x - p, (y - q) * 1.2) > .036 for p, q in way): way.append((x, y))
+def bird(k): return U([ell(0, 0, .30 * k, .10 * k), P((-.06 * k, 0), (.16 * k, .02 * k), (.34 * k, .48 * k), (.10 * k, .30 * k)), P((-.10 * k, 0), (.08 * k, .0), (-.10 * k, .52 * k), (-.22 * k, .30 * k)), P((.24 * k, .02 * k), (.46 * k, .09 * k), (.44 * k, -.05 * k)), disc(-.30 * k, .05 * k, .085 * k)])
+birds = [at(bird(rb.uniform(.042, .058)), x, y, 1, rb.uniform(-26, 14)) for x, y in way]; assert len(birds) == 60
+fold(.24, .13, sheet(U([wire] + birds + [box(.80, 0, .94, .012)]), '#fbfaf5'))
+fold(.36, .13, sheet(U([at(s, x, .0) for s, x in A2] + [box(-.90, 0, .92, .014)]), '#c4573f'), sheet(U([disc(.33, .151, .016), disc(-.46, .15, .020), disc(.54, .298, .008)]), '#fff0c8', .8))
 
 # ------------------------------------------------------------ out
 def poly(s):
