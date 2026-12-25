@@ -5,11 +5,13 @@ import { picture } from './load.js';
 const EYE = [0, -2.45, 1.42], rel = ([x, y, z]) => new THREE.Vector3(x - EYE[0], z - EYE[2], -(y - EYE[1])), dir = ([x, y, z]) => new THREE.Vector3(x, z, -y).normalize();
 export const spot = rel, WIN = rel([.48, 1.6, 2.0]), RAY = dir([-.25, -.94, -.72]), WR = .34; const LON = 105, LAT = [-74, 66], D = Math.PI / 180;
 
-const VS = `uniform sampler2D uDepth; varying vec2 vU; varying vec3 vP; void main(){ vU=uv; float d=1./(texture2D(uDepth,vec2(uv.x,uv.y)).r*2.4+.1); vP=position*d; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-const FS = /* glsl */`precision highp float; varying vec2 vU; varying vec3 vP; uniform sampler2D uMap,uNext; uniform float uMix,uGain,uTime,uBeam,uSoft; uniform vec3 uTint,uCam;
+const VS = `uniform sampler2D uDepth; varying vec3 vP; void main(){ float d=1./(texture2D(uDepth,vec2(uv.x,uv.y)).r*2.4+.1); vP=position*d; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+const FS = /* glsl */`precision highp float; varying vec3 vP; uniform sampler2D uMap,uNext; uniform float uMix,uGain,uTime,uBeam,uSoft; uniform vec3 uTint,uCam;
 const vec3 W=vec3(${WIN.toArray().map(x => x.toFixed(4)).join(',')}),R=vec3(${RAY.toArray().map(x => x.toFixed(5)).join(',')});
 float h(vec3 q){ q=fract(q*.1031); q+=dot(q,q.zyx+31.32); return fract((q.x+q.y)*q.z); } float vn(vec3 p){ vec3 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
-void main(){ vec3 c=texture2D(uMap,vU).rgb; if(uSoft>.01){ vec3 s=vec3(0.); float a=0.; for(int i=0;i<18;i++){ float r=sqrt((float(i)+.5)/18.)*uSoft; s+=texture2D(uMap,vU+vec2(cos(a),sin(a)*1.5)*r*.0042,3.2*uSoft).rgb; a+=2.39996; } c=s/18.; } c=pow(c,vec3(2.2))*uGain;
+// The picture is looked up by direction from where it was taken. Carrying uv across the mesh instead would bend
+// everything near an edge, because the two ends of a triangle there are at different depths.
+void main(){ vec3 e=normalize(vP); vec2 vU=vec2(.5+.5*atan(e.x,-e.z)/${(LON * D).toFixed(6)},1.-(asin(e.y)-(${(LAT[0] * D).toFixed(6)}))/${((LAT[1] - LAT[0]) * D).toFixed(6)}); vec3 c=texture2D(uMap,vU).rgb; if(uSoft>.01){ vec3 s=vec3(0.); float a=0.; for(int i=0;i<18;i++){ float r=sqrt((float(i)+.5)/18.)*uSoft; s+=texture2D(uMap,vU+vec2(cos(a),sin(a)*1.5)*r*.0042,3.2*uSoft).rgb; a+=2.39996; } c=s/18.; } c=pow(c,vec3(2.2))*uGain;
   // the shaft: how much of this line of sight runs through it
   vec3 v=vP-uCam; float T=length(v); vec3 d=v/T,o=uCam-W; vec3 a=d-R*dot(d,R),b=o-R*dot(o,R); float A=dot(a,a),B=dot(a,b),C=dot(b,b)-${(WR * WR).toFixed(5)}; float q=B*B-A*C; float l=0.; if(q>0.&&A>1e-6){ q=sqrt(q); float t0=max((-B-q)/A,0.),t1=min((-B+q)/A,T); float wall=(W.z-uCam.z)/d.z; if(wall>0.) t1=min(t1,wall); if(t1>t0){ l=(t1-t0); vec3 m=uCam+d*mix(t0,t1,.5); m-=R*uTime*.02; l*=.45+.55*vn(m*3.+vec3(0.,uTime*.03,0.))+.35*vn(m*9.-uTime*.04); } }
   c+=uTint*l*uBeam; gl_FragColor=vec4(c,1.); }`;
