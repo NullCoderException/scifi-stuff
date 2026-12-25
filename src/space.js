@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { rng, GLSL_NOISE } from './noise.js';
 import { ribbons } from './ribbons.js';
+import { inflate } from './cabin.js';
 import { G, share, windowed, smooth, basisFromAxis, SUN_POS, SUN_DIR, HOLE_POS, HOLE_RS, HOLE_AXIS, GAL_AXIS, LY, RING_R, AU } from './world.js';
 
 const ADD = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
@@ -50,49 +51,44 @@ export function buildBackdrop(q) {
 }
 
 // ---------------------------------------------------------------- a ship, stopping to look
+const S = { meta: null, bin: null };
+export async function loadShip() { [S.meta, S.bin] = await Promise.all([fetch('assets/ship.json').then(r => r.json()), inflate('assets/ship.bin')]); }
 export function buildShip(q) {
   const L = layer({ name: 'ship', unit: 1e5, near: 0.4, far: 6000, opacity: s => windowed(s, 6.55, 8.4, 0.35) });
-  const slabs = [[15.0, 5.0, 0.55, -1.75, 0.6], [22, 7.2, 0.6, -0.95, 0.2], [30, 9.0, 0.7, 0, 0], [25, 7.4, 0.5, 0.95, -0.9], [18.5, 5.6, 0.45, 1.7, -1.9], [12, 3.7, 0.4, 2.32, -2.6], [6.5, 2.0, 0.35, 2.85, -3.1]];
-  const P = [], N = [], K = [], seg = 220;
-  const prof = [[0.90, -1], [0.985, -0.55], [1, -0.1], [1, 0.35], [0.985, 0.7], [0.955, 1]];
-  for (const [len, wid, th, y0, x0] of slabs) {
-    const at = (i, k) => { const a = (i / seg) * Math.PI * 2, [s, h] = prof[k], c = Math.cos(a), z = Math.sin(a), taper = 1 - 0.32 * Math.max(0, c) ** 2;
-      return new THREE.Vector3(x0 + Math.sign(c) * Math.abs(c) ** 0.72 * len / 2 * (1 - (1 - s) * wid / len), y0 + h * th / 2, Math.sign(z) * Math.abs(z) ** 0.86 * wid / 2 * s * taper); };
-    const tri = (a, b, c, k) => { const n = b.clone().sub(a).cross(c.clone().sub(a)).normalize(); for (const v of [a, b, c]) { P.push(v.x, v.y, v.z); N.push(n.x, n.y, n.z); K.push(k, y0 + th / 2); } };
-    for (let i = 0; i < seg; i++) {
-      for (let k = 0; k < prof.length - 1; k++) { const a = at(i, k), b = at(i + 1, k), c = at(i, k + 1), d = at(i + 1, k + 1); tri(a, c, b, 0); tri(b, c, d, 0); }
-      const t = new THREE.Vector3(x0, y0 + th / 2, 0), b = new THREE.Vector3(x0, y0 - th / 2, 0); tri(t, at(i + 1, 5), at(i, 5), 1); tri(b, at(i, 0), at(i + 1, 0), 2);
-    }
-  }
-  // towers, stood along the terraces
-  { const t = rng(55); for (let i = 0; i < 520; i++) { const S = slabs[1 + Math.floor(t() * 6)], [len, wid, th, y0, x0] = S, fx = (t() * 2 - 1), fz = (t() * 2 - 1); if (fx * fx * 1.5 + fz * fz > 0.82) continue;
-      const mid = Math.exp(-((fx * 1.8) ** 2)), hh = (0.12 + Math.pow(t(), 3) * 1.5 * mid + 0.15 * t()) * (S === slabs[6] ? 2.4 : 1), w = 0.05 + t() * 0.09, d = 0.05 + t() * 0.12, X = x0 + fx * len / 2, Z = fz * wid / 2, Y = y0 + th / 2;
-      const g0 = new THREE.CylinderGeometry(w * 0.45, w, hh, 5).toNonIndexed(), p = g0.attributes.position, n = g0.attributes.normal; for (let k = 0; k < p.count; k++) { P.push(X + p.getX(k), Y + hh / 2 + p.getY(k), Z + p.getZ(k) * d / w); N.push(n.getX(k), n.getY(k), n.getZ(k)); K.push(3, y0 - 9); } } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 2));
-  const ship = new THREE.Group();
-  ship.add(new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, uniforms: { ...share('uTime', 'uPix'), uFade: { value: 1 }, uEye: { value: new THREE.Vector3() }, uArch: { value: new THREE.Vector3() } },
-    vertexShader: `attribute vec2 aK; varying vec3 vP,vN; varying vec2 vK; varying float vD; void main(){ vP=position; vN=normal; vK=aK; vec4 v=modelViewMatrix*vec4(position,1.); vD=length(v.xyz); gl_Position=projectionMatrix*v; }`,
-    fragmentShader: `precision highp float; ${GLSL_NOISE} varying vec3 vP,vN; varying vec2 vK; varying float vD; uniform float uTime,uPix,uFade; uniform vec3 uEye,uArch;
-      void main(){ vec3 n=normalize(vN),V=normalize(vP-uEye); if(dot(n,V)>0.) n=-n; float foot=vD*uPix; float al=max(dot(n,uArch),0.);
-        float pn=vnoise(floor(vP.xz*vec2(3.,5.)))*.5+vnoise(floor(vP.xz*vec2(11.,17.)+vP.y*3.))*.5; vec3 base=vec3(.30,.32,.36)*(.6+.7*pn); vec3 c=base*(vec3(.34,.50,.78)*al*1.15+vec3(.018,.026,.045));
-        float fres=pow(1.-abs(dot(n,V)),3.); c+=vec3(.20,.34,.60)*fres*.30;
-        if(vK.x<.5||vK.x>2.5){ vec2 w=vec2(abs(n.x)>.7?vP.z:vP.x,vP.y); vec2 q=w*vec2(17.,26.); vec2 id=floor(q),f=fract(q); float on=step(.50,hash12(id))*step(.35,vnoise(id*.13+3.)); float fine=smoothstep(.13,.02,foot*3.);
-            float win=on*smoothstep(.10,.25,f.x)*smoothstep(.95,.8,f.x)*smoothstep(.2,.35,f.y)*smoothstep(.85,.7,f.y); c+=mix(vec3(1.,.62,.28),vec3(.7,.88,1.),step(.82,hash12(id+7.)))*mix(.05,win*1.1,fine);
-            float deck=smoothstep(.022+foot,.0,abs(vP.y-vK.y+.09)); c+=vec3(1.,.74,.42)*deck*.26*(.3+.7*vnoise(vec2(vP.x*2.+vK.y*9.,vP.z*2.))); }
-        else if(vK.x<1.5){ vec2 u=vP.xz; float hgt=fbm(u*1.6); float lake=smoothstep(.40,.36,hgt); vec3 park=mix(vec3(.05,.15,.055),vec3(.20,.23,.09),fbm(u*4.3)); park=mix(park,vec3(.03,.13,.19),lake);
-            float path=smoothstep(.035,.0,abs(fbm(u*2.2+4.)-.5)); float sunline=exp(-pow(vP.z*.55,2.)); float city=pow(vnoise(u*23.),7.)*smoothstep(.45,.65,vnoise(u*1.3+7.));
-            float shade=smoothstep(0.,.35,abs(fbm(u*.7+2.)-.45)*3.); c=park*vec3(1.30,1.05,.76)*(.16+.62*sunline*shade)+vec3(1.,.70,.36)*(path*.10+city*1.9); }
-        else c+=vec3(1.,.80,.52)*(smoothstep(.16,.0,abs(vP.z))*1.2+.04+.35*pow(vnoise(vP.xz*vec2(5.,14.)),6.));
-        gl_FragColor=vec4(c,uFade); }` })));
-  // the field that keeps the weather in
-  const field = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), new THREE.ShaderMaterial({ ...ADD, side: THREE.FrontSide, uniforms: { ...share('uTime'), uFade: { value: 1 }, uEye: { value: new THREE.Vector3() } },
-    vertexShader: `varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `precision highp float; ${GLSL_NOISE} varying vec3 vP; uniform float uTime,uFade; uniform vec3 uEye; void main(){ vec3 S=vec3(17.6,4.9,6.6); vec3 n=normalize(vP/S),V=normalize(vP*S-uEye); float f=pow(1.-abs(dot(n,V)),3.2);
-      float sh=.7+.5*vnoise3(vP*vec3(9.,5.,5.)+uTime*.12); vec3 c=mix(vec3(.10,.32,.52),vec3(.32,.30,.60),vnoise3(vP*3.+5.)); gl_FragColor=vec4(c*f*sh*.62*uFade,1.); }` }));
-  field.scale.set(17.6, 4.9, 6.6); ship.add(field);
+  const e = S.meta, n = e.verts, g = new THREE.BufferGeometry(), at = (T, k, c) => new T(S.bin, e[k], c), pos0 = at(Uint16Array, 'pos', n * 4), kind = new Uint8Array(n); for (let i = 0; i < n; i++) kind[i] = pos0[i * 4 + 3];
+  g.setAttribute('position', new THREE.BufferAttribute(pos0, 4, true)); g.setAttribute('aKind', new THREE.BufferAttribute(kind, 1)); g.setAttribute('aNor', new THREE.BufferAttribute(at(Int8Array, 'nor', n * 4), 4, true)); g.setAttribute('aCol', new THREE.BufferAttribute(at(Uint8Array, 'col', n * 4), 4, true)); g.setAttribute('aLit', new THREE.BufferAttribute(at(Uint8Array, 'lit', n * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(at(Uint32Array, 'idx', e.tris * 3), 1));
+  const ship = new THREE.Group(), lo = new THREE.Vector3(...e.lo), size = new THREE.Vector3(...e.hi).sub(lo);
+  // HULL 0, PARK 1, TOWER 2, RIB 3, SUN 4, WATER 5, ENGINE 6, FACE 7, DECK 8
+  const body = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, uniforms: { ...share('uTime', 'uPix'), uFade: { value: 1 }, uEye: { value: new THREE.Vector3() }, uArch: { value: new THREE.Vector3() }, uLo: { value: lo }, uSize: { value: size } },
+    vertexShader: `attribute vec4 aCol,aNor,aLit; attribute float aKind; uniform vec3 uLo,uSize; varying vec3 vP,vN,vC; varying vec4 vL; varying float vD; flat varying float vK; void main(){ vP=uLo+position*uSize; vN=aNor.xyz; vC=aCol.rgb*aCol.rgb; vL=aLit; vK=aKind; vec4 v=modelViewMatrix*vec4(vP,1.); vD=length(v.xyz); gl_Position=projectionMatrix*v; }`,
+    fragmentShader: `precision highp float; ${GLSL_NOISE} varying vec3 vP,vN,vC; varying vec4 vL; varying float vD; flat varying float vK; uniform float uTime,uPix,uFade; uniform vec3 uEye,uArch;
+      // lit rooms: fade to their average once they're smaller than a pixel
+      float rooms(vec2 w,vec2 per,float keep,float foot,out float tint){ vec2 q=w*per,id=floor(q),f=fract(q); float h=hash12(id); tint=hash12(id+7.); float on=step(1.-keep,h)*step(.30,vnoise(id*vec2(.05,.4)+3.)); float a=smoothstep(.12,.24,f.x)*smoothstep(.92,.80,f.x)*smoothstep(.22,.34,f.y)*smoothstep(.82,.70,f.y); return mix(on*a,keep*.32,smoothstep(.25,.9,foot*max(per.x,per.y))); }
+      void main(){ vec3 n=normalize(vN),V=normalize(vP-uEye); float foot=vD*uPix, nv=abs(dot(n,V)); vec3 lm=vL.rgb*vL.rgb*2.5; float ao=vL.a*vL.a*1.2; vec3 alb=vC, em=vec3(0.); float gloss=0.,t=0.;
+        vec2 side=vec2(abs(n.x)>.7?vP.z:vP.x,vP.y);
+        if(vK==0.){ vec2 pq=vec2(vP.x*1.7,(abs(n.y)>.75?vP.z:vP.y)*4.); float r=floor(pq.y); vec2 id=vec2(floor(pq.x+hash11(r)*7.),r); vec2 f=fract(vec2(pq.x+hash11(r)*7.,pq.y)); float e=min(min(f.x,1.-f.x)/1.7,min(f.y,1.-f.y)/4.); alb*=.72+.5*hash12(id)*mix(.6,1.,vnoise(vP.xy*9.+vP.z*7.)); alb*=mix(.55,1.,smoothstep(foot*.3,foot*.8+.008,e)); gloss=.35;
+          if(abs(n.y)<.80){ float w=rooms(side,vec2(24.,34.),.13,foot,t)*step(.44,vnoise(vec2(vP.x*.7,floor(vP.y*7.)))); em+=mix(vec3(1.,.60,.26),vec3(.62,.84,1.),step(.86,t))*w*1.5; }
+          else em+=vec3(1.,.72,.42)*pow(vnoise(vP.xz*vec2(6.,15.)),7.)*.7; }
+        else if(vK==1.){ float f1=fbm(vP.xz*2.6+vP.y*2.),f2=vnoise(vP.xz*31.); vec3 wood=vec3(.028,.075,.030), mead=vec3(.16,.22,.07), crop=mix(vec3(.30,.25,.10),vec3(.12,.20,.06),step(.5,hash12(floor(vP.xz*mat2(.9,.43,-.43,.9)*vec2(5.,9.))))); float hi=smoothstep(.7,1.1,vC.b); vec3 g=mix(mead,wood,smoothstep(.42,.56,f1)); g=mix(g,crop,smoothstep(.55,.62,vnoise(vP.xz*.9+5.))*smoothstep(.52,.44,f1)*step(n.y,2.)); g*=.70+.6*f2; g=mix(g,vec3(.20,.18,.16),smoothstep(.80,.55,n.y)*.8); alb=mix(g,vec3(.80,.85,.92),smoothstep(.25,.6,vC.b)); float path=smoothstep(.022+foot*.6,.0,abs(fbm(vP.xz*1.3+9.)-.5)*1.2)*step(vC.b,.2); alb=mix(alb,vec3(.42,.36,.26),path*.5);
+          float town=pow(vnoise(vP.xz*vec2(16.,16.)+3.),6.)*smoothstep(.42,.66,vnoise(vP.xz*1.1+7.)); em+=vec3(1.,.68,.34)*town*1.4*step(vC.b,.2); }
+        else if(vK==2.){ float w=rooms(vec2(side.x,vP.y),vec2(46.,58.),.55,foot,t)*step(abs(n.y),.6); em+=mix(vec3(1.,.66,.32),vec3(.75,.88,1.),step(.72,t))*w*1.35; gloss=.5; }
+        else if(vK==3.||vK==8.) { gloss=.6; if(vK==3.) em+=vec3(1.,.25,.12)*0.; }
+        else if(vK==4.) em=vec3(1.,.82,.56)*2.6;
+        else if(vK==5.){ alb=vec3(.010,.035,.055); gloss=1.; n=normalize(n+vec3(vnoise(vP.xz*40.+uTime*.2)-.5,0.,vnoise(vP.xz*40.+9.-uTime*.2)-.5)*.06); }
+        else if(vK==6.) em=mix(vec3(.25,.55,1.3),vec3(1.6,2.0,2.6),smoothstep(.5,1.,-n.x))*(1.1+.12*sin(uTime*2.+vP.z*4.));
+        else if(vK==7.){ float w=rooms(vec2(vP.x,vP.y),vec2(30.,26.),.62,foot,t); em+=vec3(1.,.66,.32)*w*.9; float pil=smoothstep(.10,.03+foot*2.,abs(fract(vP.x*6.)-.5)-.38); alb*=.75+.35*pil; }
+        float al=max(dot(n,uArch),0.); vec3 c=alb*(lm*vec3(1.35,1.12,.86)*1.5+ao*(vec3(.30,.44,.70)*al*1.0+vec3(.020,.032,.058)));
+        float fr=pow(1.-nv,4.); vec3 R=reflect(V,n); c+=gloss*(vec3(.16,.27,.48)*ao*(fr*.55+.02)+vec3(.55,.72,1.)*pow(max(dot(R,uArch),0.),24.)*ao*.35);
+        if(vK==5.){ float sun=exp(-pow(R.z/max(R.y,.05)*2.2+vP.z*.55,2.)*2.); c+=vec3(1.,.78,.48)*sun*(.35+.4*fr)*step(0.,R.y)*(.5+lm.g); }
+        gl_FragColor=vec4(c+em,uFade); }` })); S.bin = null;
+  ship.add(body);
+  body.frustumCulled = false;
+  // engine light, and the glow of the sunline in the air of the valley
+  const hz = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ ...ADD, side: THREE.DoubleSide, uniforms: { uFade: { value: 1 } }, vertexShader: `varying vec2 vQ; void main(){ vQ=position.xy*2.; vec4 a=modelViewMatrix*vec4(-12.,3.1,0.,1.),b=modelViewMatrix*vec4(13.,3.1,0.,1.); vec2 d=normalize(b.xy/-b.z-a.xy/-a.z); vec4 c=mix(a,b,position.x+.5); c.xy+=d*sign(position.x)*2.2+vec2(-d.y,d.x)*position.y*5.2; gl_Position=projectionMatrix*c; }`,
+    fragmentShader: `precision highp float; varying vec2 vQ; uniform float uFade; void main(){ float r=abs(vQ.y); float e=smoothstep(1.,.72,abs(vQ.x))*smoothstep(1.,.5,r); gl_FragColor=vec4(vec3(1.,.70,.40)*(.010/(r+.05)+.035*exp(-r*2.4))*e*uFade*.5,1.); }` })); hz.frustumCulled = false; hz.renderOrder = 2; ship.add(hz);
   // small craft, and geese
   const r = rng(21), pos = [], col = [], par = [];
-  for (let i = 0; i < 420 * q; i++) { const a = r() * 6.283, d = 1 + r() * 1.1, y = gauss(r) * 2.2; pos.push(Math.cos(a) * 19 * d, y, Math.sin(a) * 8 * d); col.push(...(r() < .7 ? [1, .72, .4] : [.6, .85, 1])); par.push(0.4 + r(), r()); }
+  for (let i = 0; i < 420 * q; i++) { const a = r() * 6.283, d = 1 + r() * 1.1, y = gauss(r) * 2.2; pos.push(Math.cos(a) * 18 * d, y - .4, Math.sin(a) * 7.4 * d); col.push(...(r() < .7 ? [1, .72, .4] : [.6, .85, 1])); par.push(0.4 + r(), r()); }
   ship.add(points(pos, col, par, pointsMat(`float a=uTime*(.012+.02*aPar.y)*(aPar.y>.5?1.:-1.); vec3 p=position; p.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*(p.xz/vec2(19.,8.))*vec2(19.,8.); vec4 v=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=clamp(.10*aPar.x/(length(v.xyz)*uPix),2.,9.); vC=aCol*uFade*.8;`, {}, { depthTest: true })));
   L.scene.add(ship); L.ship = ship;
   L.update = (cam) => { const e = cam.position.clone(); ship.updateMatrixWorld(); ship.worldToLocal(e); for (const c of ship.children) if (c.material.uniforms.uEye) c.material.uniforms.uEye.value.copy(e);
@@ -104,8 +100,8 @@ export function buildShip(q) {
 export function buildSwarm(q) {
   const U = 1e10, L = layer({ name: 'swarm', unit: U, origin: SUN_POS.clone(), near: 0.02, far: 4000, opacity: s => 1 - smooth(14.2, 15.2, s) });
   const AX = new THREE.Vector3(0.28, 0.90, -0.33).normalize(), M = basisFromAxis(AX), r = rng(9);
-  const bands = []; for (let i = 0; i < 13; i++) { const f = i / 12, inc = 0.10 + 1.32 * f, az = i * 2.39996; bands.push({ n: new THREE.Vector3(Math.sin(inc) * Math.cos(az), Math.cos(inc), Math.sin(inc) * Math.sin(az)).applyMatrix4(M), R: 3.4 + 9.6 * (1 - f) ** 0.8 * (i ? 1 : 1.04) + 0.25 * (i % 3), w: 0.016 + 0.030 * r() + (i === 0 ? 0.035 : 0), tint: r() }); }
-  const n = Math.round(120000 * q), u = new Float32Array(n * 3), v = new Float32Array(n * 3), a = new Float32Array(n * 4), t = new Float32Array(n);
+  const bands = []; for (let i = 0; i < 19; i++) { const f = i / 18, inc = 0.10 + 1.32 * f, az = i * 2.39996; bands.push({ n: new THREE.Vector3(Math.sin(inc) * Math.cos(az), Math.cos(inc), Math.sin(inc) * Math.sin(az)).applyMatrix4(M), R: 3.4 + 9.6 * (1 - f) ** 0.8 * (i ? 1 : 1.04) + 0.25 * (i % 3), w: 0.016 + 0.030 * r() + (i === 0 ? 0.035 : 0), tint: r() }); }
+  const n = Math.round(150000 * q), u = new Float32Array(n * 3), v = new Float32Array(n * 3), a = new Float32Array(n * 4), t = new Float32Array(n);
   const tmp = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3();
   const tot = bands.reduce((s, b) => s + b.R, 0);
   for (let i = 0; i < n; i++) {
@@ -141,9 +137,28 @@ export function buildSwarm(q) {
     fragmentShader: `precision highp float; varying vec2 vQ; varying float vK; uniform float uFade,uTime; void main(){ float r=length(vQ); float e=1.-smoothstep(.55,1.,r); float a=atan(vQ.y,vQ.x); float ray=.75+.25*sin(a*7.+1.3)*sin(a*13.+uTime*.05)*sin(a*3.);
       vec3 c=vec3(1.,.80,.55)*.0016/(r*r+.00014)+vec3(1.,.50,.20)*.013/(r+.035)*ray+vec3(.9,.36,.12)*.022*exp(-r*2.4); gl_FragColor=vec4(c*e*uFade,1.); }` })); glare.frustumCulled = false; glare.renderOrder = 1; L.scene.add(glare);
 
-  // a little is lifted off each year, so that it will last
-  const P = [], jets = []; for (const s of [-1, 1]) for (let i = 0; i < 5; i++) jets.push([[0, 0, 0], [AX.x * s * 74 + gauss(r) * 1.2, AX.y * s * 74 + gauss(r), AX.z * s * 74 + gauss(r) * 1.2], r(), 1 + r()]); void P;
-  const jet = ribbons(jets, { width: 0.05, minPx: 0.9, frag: `float f=pow(1.-vT,1.8); float k=.5+.5*sin(vT*90.-uTime*2.4+vS.x*30.); gl_FragColor=vec4(mix(vec3(.55,.68,1.),vec3(1.,.62,.32),f)*f*e*vI*(.30+.5*k)*uFade,1.);` }); L.scene.add(jet);
+  // under the loose plates, the woven ones: bands of panel wide enough to read as cloth
+  { const P = [], A = [], B = [], C = [], I = [], seg = 320, X = new THREE.Vector3(), Y = new THREE.Vector3();
+    bands.forEach((b, i) => { const half = Math.min(.17, b.w * 1.9 + .012); X.set(1, 0, 0).addScaledVector(b.n, -b.n.x).normalize(); Y.crossVectors(b.n, X);
+      for (let j = 0; j <= seg; j++) for (const k of [-1, 1]) { const t = j / seg * Math.PI * 2, c = Math.cos(t) * Math.cos(half), d = Math.sin(t) * Math.cos(half), e = Math.sin(half) * k; P.push((X.x * c + Y.x * d + b.n.x * e) * b.R, (X.y * c + Y.y * d + b.n.y * e) * b.R, (X.z * c + Y.z * d + b.n.z * e) * b.R); A.push(t, k, b.R, b.tint); B.push(half, i); void C; }
+      const o = i * (seg + 1) * 2; for (let j = 0; j < seg; j++) { const q = o + j * 2; I.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aA', new THREE.Float32BufferAttribute(A, 4)); g.setAttribute('aB', new THREE.Float32BufferAttribute(B, 2)); g.setIndex(I);
+    const cloth = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: true, uniforms: { ...share('uTime', 'uPix', 'uThought'), uFade: { value: 1 }, uEye: { value: new THREE.Vector3() } },
+      vertexShader: `attribute vec4 aA; attribute vec2 aB; varying vec4 vA; varying vec3 vP; varying float vD; flat varying vec2 vB; void main(){ vA=aA; vB=aB; vP=position; vec4 v=modelViewMatrix*vec4(position,1.); vD=length(v.xyz); gl_Position=projectionMatrix*v; }`,
+      fragmentShader: `precision highp float; ${GLSL_NOISE} varying vec4 vA; varying vec3 vP; varying float vD; flat varying vec2 vB; uniform float uTime,uPix,uThought,uFade; uniform vec3 uEye;
+        void main(){ float Rr=vA.z; vec3 nn=normalize(vP),V=normalize(vP-uEye); float gr=abs(dot(nn,V)); float foot=vD*uPix; float ang=vA.x+uTime*.0045*pow(6./Rr,1.5); float rows=floor(9.+vB.x*150.); float cols=floor(6.2832*Rr/(2.*vB.x*Rr/rows*2.3));
+          vec2 q=vec2(ang/6.2832*cols,(vA.y*.5+.5)*rows); vec2 id=vec2(mod(floor(q.x),cols),floor(q.y)),f=fract(q); float h=hash12(id+vB.y*17.); float px=foot/(2.*vB.x*Rr/rows)/max(gr,.2);
+          float torn=vnoise(vec2(ang*7.+vB.y*5.,vA.y*1.7+vB.y))*.65+vnoise(vec2(ang*31.,vA.y*4.+vB.y*3.))*.35; float keep=smoothstep(.36,.60,torn)*mix(1.,.45,pow(abs(vA.y),3.)); float on=step(h,keep*.94); vec2 m=smoothstep(vec2(.0),vec2(.05,.09)+px*.6,min(f,1.-f)); float pan=mix(on*m.x*m.y,keep*.80,smoothstep(.35,1.1,px)); if(pan<.03) discard;
+          float in_=step(0.,dot(nn,V)); vec3 lit=mix(vec3(2.1,1.30,.66),vec3(1.5,1.35,1.2),step(.86,h))*(21./(Rr*Rr)+.03)*(.30+1.0*h*h)*(.25+.75*gr)*(.55+.9*torn);
+          vec3 tint=mix(vec3(1.,.42,.13),vec3(.34,.62,1.),smoothstep(.50,.72,vA.w)); float seam=1.-m.x*m.y; float ct=pow(vnoise(vec2(ang*Rr*26.,vA.y*vB.x*Rr*26.+vB.y)),9.)*smoothstep(.35,.7,vnoise(vec2(ang*Rr*2.2,vA.y*2.+vB.y))); vec3 back=vec3(.016,.013,.013)*(.6+h)+tint*(.030+seam*.20*(1.-smoothstep(.2,.8,px))+ct*4.+.05*pow(1.-gr,2.));
+          vec3 c=mix(back,lit,in_); float dw=length(vP)/15.-uThought; c+=vec3(2.4,1.7,1.)*step(0.,uThought)*exp(-dw*dw*420.); gl_FragColor=vec4(c,pan*uFade); }` }));
+    cloth.frustumCulled = false; cloth.renderOrder = 1.5; L.scene.add(cloth); L.update = cam => cloth.material.uniforms.uEye.value.copy(cam.position); }
+
+  // a little is lifted off each year, so that it will last: two plumes, soft at the edges
+  const plume = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 16, 128), new THREE.ShaderMaterial({ ...ADD, side: THREE.DoubleSide, uniforms: { ...share('uTime'), uFade: { value: 1 }, uAx: { value: AX } },
+    vertexShader: `uniform vec3 uAx; varying vec2 vQ; void main(){ vQ=position.xy*2.; vec4 c=modelViewMatrix*vec4(uAx*vQ.y*46.,1.); vec3 a=normalize(mat3(modelViewMatrix)*uAx); vec3 s=normalize(cross(a,normalize(c.xyz))); c.xyz+=s*vQ.x*(1.1+abs(vQ.y)*9.5); gl_Position=projectionMatrix*c; }`,
+    fragmentShader: `precision highp float; ${GLSL_NOISE} varying vec2 vQ; uniform float uFade,uTime; void main(){ float y=abs(vQ.y),x=vQ.x*(1.+y*.15); float w=vnoise(vec2(y*2.6-uTime*.03,sign(vQ.y)*3.))-.5; x+=w*.16*y; float n=fbm(vec2(x*3.6+sign(vQ.y)*7.,y*5.5-uTime*.045)); float strand=pow(1.-abs(2.*vnoise(vec2(x*5.+w*2.,y*3.-uTime*.03+9.))-1.),3.);
+      float core=exp(-x*x*16.),skirt=exp(-x*x*4.); float fall=pow(1.-y,2.4)*smoothstep(.0,.05,y); vec3 c=mix(vec3(1.,.66,.38),vec3(.38,.56,1.),smoothstep(.02,.45,y)); gl_FragColor=vec4(c*(core*.34*(.5+n)+skirt*(.12+.20*strand*n))*fall*(1.-smoothstep(.75,1.,abs(vQ.x)))*uFade*.75,1.); }` })); plume.frustumCulled = false; plume.renderOrder = 1; L.scene.add(plume);
 
   // other rings, other mornings
   const orb = []; for (let i = 0; i < 46; i++) { const a0 = r() * 6.283, R = 14.2 + r() * 9, c = new THREE.Vector3(Math.cos(a0) * R, gauss(r) * 0.8, Math.sin(a0) * R).applyMatrix4(M), nrm = new THREE.Vector3(gauss(r), gauss(r), gauss(r)).normalize(), B = basisFromAxis(nrm), rr = 0.1857;
@@ -190,6 +205,8 @@ export function buildHole(cube) {
 }
 
 // ---------------------------------------------------------------- between the stars
+const NEB = { bin: null };
+export async function loadNebula() { NEB.bin = await inflate('assets/nebula.bin'); }
 export function buildMail(q) {
   const L = layer({ name: 'mail', unit: LY, near: 0.0005, far: 6000, opacity: s => windowed(s, 16.95, 18.5, 0.6) });
   const r = rng(31), pos = [], col = [], par = [], inhabited = [[0, 0, 0]];
@@ -201,28 +218,26 @@ export function buildMail(q) {
   L.scene.add(points(pos, col, par, pointsMat(`vec4 v=modelViewMatrix*vec4(position,1.); float d=length(v.xyz); gl_Position=projectionMatrix*v; float m=aPar.x*42./(d+7.); gl_PointSize=clamp(2.2+3.4*sqrt(m),2.,26.); vC=aCol*min(m*1.1,3.2)*uFade;`)));
   const edges = [], seen = new Set(), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   inhabited.forEach((p, i) => { const near = inhabited.map((o, j) => [dist(p, o), j]).sort((x, y) => x[0] - y[0]).slice(1, i ? 4 : 9); for (const [, j] of near) { const k = Math.min(i, j) + ',' + Math.max(i, j); if (!seen.has(k)) { seen.add(k); edges.push([p, inhabited[j], r(), 1]); } } });
-  L.scene.add(ribbons(edges, { width: 0.02, minPx: 1.0, frag: `float base=.14; float n=3.+floor(vL*.25); float ph=fract(vT*n*.5-uTime*.055*(vS.x>.5?1.:-1.)-vS.x*7.); float pk=smoothstep(.86,.985,ph)*(1.-smoothstep(.985,1.,ph)); float dw=length(vP)/70.-uThought; float w=step(0.,uThought)*exp(-dw*dw*260.);
+  L.scene.add(ribbons(edges, { width: 0.02, minPx: 1.0, frag: `float base=.065; float n=3.+floor(vL*.25); float ph=fract(vT*n*.5-uTime*.055*(vS.x>.5?1.:-1.)-vS.x*7.); float pk=smoothstep(.86,.985,ph)*(1.-smoothstep(.985,1.,ph)); float dw=length(vP)/70.-uThought; float w=step(0.,uThought)*exp(-dw*dw*260.);
     vec3 c=mix(vec3(1.,.62,.26),vec3(.45,.80,1.),smoothstep(.72,.80,vS.x)); gl_FragColor=vec4(c*(base+pk*2.4+w*2.8)*e*(.4+.6*vI)*uFade,1.);` }));
   const hp = [], hc = [], hq = []; inhabited.forEach((p, i) => { hp.push(...p); hc.push(1, .66, .32); hq.push(i ? 0.5 + r() * .7 : 2.4, r()); });
   L.scene.add(points(hp, hc, hq, pointsMat(`vec4 v=modelViewMatrix*vec4(position,1.); float d=length(v.xyz); gl_Position=projectionMatrix*v; float dw=length(position)/70.-uThought; float w=step(0.,uThought)*exp(-dw*dw*260.); float m=aPar.x*60./(d+6.); gl_PointSize=clamp(4.+4.*sqrt(m)+w*9.,3.,40.); vC=aCol*(min(m,2.4)*.8+w*2.5)*uFade;`)));
 
-  // the combed garden
-  const T = 64, d3 = new Uint8Array(T * T * T * 2), h = (x, y, z, s) => { let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 2147483647 ^ 0x5bd1e995) + Math.imul(s, 1274126177)) | 0; n = Math.imul(n ^ (n >>> 13), 1103515245); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
-  const pn = (x, y, z, p, s) => { const X = x / T * p, Y = y / T * p, Z = z / T * p, i = Math.floor(X), j = Math.floor(Y), k = Math.floor(Z), S = t => t * t * (3 - 2 * t), u = S(X - i), v = S(Y - j), w = S(Z - k), g = (a, b, c) => h((i + a) % p, (j + b) % p, (k + c) % p, s), l = (a, b, t) => a + (b - a) * t;
-    return l(l(l(g(0, 0, 0), g(1, 0, 0), u), l(g(0, 1, 0), g(1, 1, 0), u), v), l(l(g(0, 0, 1), g(1, 0, 1), u), l(g(0, 1, 1), g(1, 1, 1), u), v), w); };
-  for (let z = 0, i = 0; z < T; z++) for (let y = 0; y < T; y++) for (let x = 0; x < T; x++, i += 2) { d3[i] = 255 * (pn(x, y, z, 4, 1) * .5 + pn(x, y, z, 8, 2) * .27 + pn(x, y, z, 16, 3) * .15 + pn(x, y, z, 32, 4) * .08); d3[i + 1] = 255 * (pn(x, y, z, 5, 7) * .5 + pn(x, y, z, 11, 8) * .3 + pn(x, y, z, 23, 9) * .2); }
-  const tex = new THREE.Data3DTexture(d3, T, T, T); tex.format = THREE.RGFormat; tex.type = THREE.UnsignedByteType; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping; tex.unpackAlignment = 1; tex.needsUpdate = true;
-  const neb = new THREE.Mesh(new THREE.SphereGeometry(30, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, glslVersion: THREE.GLSL3,
+  // the raked garden: gas and starlight, worked out beforehand in tools/nebula.py
+  const T = Math.round(Math.cbrt(NEB.bin.byteLength / 2)), tex = new THREE.Data3DTexture(new Uint8Array(NEB.bin), T, T, T); NEB.bin = null; tex.format = THREE.RGFormat; tex.type = THREE.UnsignedByteType; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = tex.wrapR = THREE.MirroredRepeatWrapping; tex.unpackAlignment = 1; tex.needsUpdate = true;
+  const neb = new THREE.Mesh(new THREE.SphereGeometry(30, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, glslVersion: THREE.GLSL3, defines: { STEPS: q > .7 ? 88 : 52 },
     uniforms: { ...share('uTime'), uFade: { value: 1 }, uN: { value: tex }, uEye: { value: new THREE.Vector3() } }, vertexShader: `out vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader: `precision highp float; precision highp sampler3D; ${GLSL_NOISE} in vec3 vP; out vec4 o; uniform sampler3D uN; uniform vec3 uEye; uniform float uFade,uTime; const float RR=30.;
-      vec4 den(vec3 p){ float r=length(p)/RR; vec3 w=p/46.; vec2 a=texture(uN,w).rg; vec3 q=p+(vec3(a.r,a.g,texture(uN,w+.37).r)-.5)*10.; vec2 b=texture(uN,q/21.).rg;
-        // rows: the cloud has been combed, by people with time
-        float an=atan(q.z,q.x), rad=length(q.xz); float row=an*4.+rad*.42-q.y*.10; float comb=.5+.5*sin(row*2.4+b.r*2.4); comb=mix(1.,smoothstep(.12,.95,comb),.86);
-        float sh=smoothstep(1.,.50,r)*smoothstep(.05,.34,r+.14*a.g); float d=max(0.,(a.r*.75+b.r*.65-.56))*3.8*comb*sh; d*=.4+1.5*smoothstep(.35,.7,b.g); return vec4(d,row,b.g,r); }
-      void main(){ vec3 rd=normalize(vP-uEye); float b=dot(uEye,rd),c=dot(uEye,uEye)-RR*RR,D=b*b-c; if(D<0.) discard; D=sqrt(D); float t=max(-b-D,0.),t1=-b+D; float dt=(t1-t)/54.; t+=dt*hash12(gl_FragCoord.xy+fract(uTime)*61.); vec3 col=vec3(0.); float T=1.;
-        for(int i=0;i<54;i++){ vec3 p=uEye+rd*t; vec4 d=den(p); if(d.x>.002){ vec3 l=-p/(length(p)+.01); float s=den(p+l*2.6).x; float lit=exp(-s*2.6)*(11./(3.+dot(p,p)*.05));
-            vec3 e=mix(vec3(.95,.22,.30),vec3(.10,.62,.66),smoothstep(.15,.75,d.w+(d.z-.5)*.8)); e=mix(e,vec3(1.,.66,.34),smoothstep(.42,.0,d.w)*.9); float a=1.-exp(-d.x*dt*.42); col+=T*a*(e*lit*.62+e*.045); T*=1.-a; if(T<.02) break; } t+=dt; }
-        float g=length(cross(uEye,rd)); col+=vec3(1.,.78,.55)*(.05/(g*g*.5+.10))*T; o=vec4(col*uFade,(1.-T)*uFade); }` }));
+      void main(){ vec3 rd=normalize(vP-uEye); float b=dot(uEye,rd),c=dot(uEye,uEye)-RR*RR,D=b*b-c; if(D<0.) discard; D=sqrt(D); float t=max(-b-D,0.),t1=-b+D;
+        vec2 sl=(vec2(-17.,17.)-uEye.y)/(abs(rd.y)<1e-4?1e-4:rd.y); t=max(t,min(sl.x,sl.y)); t1=min(t1,max(sl.x,sl.y)); if(t1<=t) discard;
+        float dt=(t1-t)/float(STEPS); t+=dt*hash12(gl_FragCoord.xy+fract(uTime)*61.); vec3 col=vec3(0.),T=vec3(1.);
+        for(int i=0;i<STEPS;i++){ vec3 p=uEye+rd*t; vec2 g=texture(uN,p/(2.*RR)+.5).rg; float d=g.r*g.r*3.2; if(d>.01){ float k=texture(uN,p/11.+.5).r,k2=texture(uN,p.zxy/4.3+.5).r; d*=.45+1.0*smoothstep(.05,.62,k)+.5*smoothstep(.1,.6,k2); d=max(d,0.); }
+          if(d>.004){ float l=g.g*g.g, r=length(p)/RR; float fall=1./(.10+r*r*2.6); float ang=dot(p,rd)/(length(p)+.01); float ph=.62+.9*pow(max(ang*-.5+.5,0.),4.);
+            vec3 hot=vec3(.16,.62,.74),red=vec3(1.,.25,.27),amber=vec3(1.,.60,.30); vec3 e=mix(red,hot,smoothstep(.45,.92,l)*smoothstep(1.1,.2,d)*smoothstep(.75,.25,r)); e=mix(e,amber,smoothstep(.32,.10,r)*.85); e=mix(e,vec3(.42,.30,.62),smoothstep(.55,.95,r)*.7);
+            vec3 sig=d*vec3(.30,.40,.52); vec3 a=1.-exp(-sig*dt); col+=T*a*(e*l*min(fall,2.3)*ph*.50+vec3(.012,.007,.010)); T*=1.-a; if(T.r<.02) break; }
+          t+=dt; }
+        float g=length(cross(uEye,rd)); col+=vec3(1.,.80,.58)*(.05/(g*g*.5+.06)+.10/(g+.8)*.25)*T; o=vec4(col*uFade,(1.-dot(T,vec3(.333)))*uFade); }` }));
+  neb.quaternion.setFromEuler(new THREE.Euler(.62, .4, -.42));
   neb.renderOrder = -1; neb.frustumCulled = false; L.scene.add(neb); L.nebula = neb; L.inhabited = inhabited;
   L.update = (cam) => neb.material.uniforms.uEye.value.copy(cam.position).sub(neb.position).applyQuaternion(neb.quaternion.clone().invert());
   return L;

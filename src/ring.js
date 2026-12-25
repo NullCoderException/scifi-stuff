@@ -208,7 +208,7 @@ void main(){
   dry=mix(dry,smoothstep(.15,.85,Li.g/max(gw,1e-3)),gw*(1.-local));
   float winter=max(1.-smoothstep(2e5,3.5e6,r+biome.x*9e5),cold*.9);
   float high=Li.b/max(gw,1e-3), fz=(vnoise(p/3.1e5)+vnoise(p/9e4)*.5+vnoise(p/2.6e4)*.25-.87);
-  winter=mix(winter,max(1.-smoothstep(9e5,2.6e6,r+biome.x*9e5+fz*1.3e6-high*1.8e6),smoothstep(.62,.95,high+fz*.35)),gw*(1.-local));
+  winter=mix(winter,max(1.-smoothstep(9e5,2.6e6,r+biome.x*9e5+fz*1.3e6-high*1.8e6),smoothstep(.62,.95,high+fz*.35)*(1.-kc)),gw*(1.-local));
   vec3 veg=mix(vec3(.045,.095,.040),vec3(.27,.20,.105),dry);
   veg=mix(veg,vec3(.20,.19,.17),smoothstep(.10,.42,steep+vP.z/9000.));
   vec3 snow=vec3(.80,.86,.95);
@@ -264,7 +264,7 @@ void main(){
     // towns as separate points, gathered along coasts and valleys, never as drawn lines
     float web=0.; float k=max(log2(foot*6.),7.),kf=floor(k),ff=k-kf;
     for(int i=0;i<5;i++){ float jj=kf+float(i),c=exp2(jj); if(c>2e6) break; float ww=i==0?1.-ff:(i==4?ff:1.);
-      vec2 q=p/c+mod(jj,7.)*13.7,id=floor(q); vec2 pt=.2+.6*hash22(id+jj); float hs=hash12(id*1.7+jj*3.1);
+      vec2 q=p/c+mod(jj,7.)*13.7,id=floor(q); vec2 pt=.08+.84*hash22(id+jj); float hs=hash12(id*1.7+jj*3.1);
       float dens=smoothstep(.60,.92,vnoise(id/19.+5.))*.75+smoothstep(.07,.0,abs(vnoise(id/13.+jj)-.5))*smoothstep(.45,.80,vnoise(id/41.+2.))*.60+.006;
       dens=mix(dens,Li.r*Li.r*.95+.002,gw*(1.-local));
       vec2 e=q-id-pt; float on=step(1.-dens*.80,hs), px=c/foot, rad=.80+.75*pow(fract(hs*17.),3.); web+=ww*on*exp(-dot(e,e)*px*px/(rad*rad))*(.5+2.2*pow(fract(hs*91.),3.)); }

@@ -4,7 +4,7 @@ import { loadTerrain, buildRing, buildSky, buildNeighbours } from './ring.js';
 import { buildHouse, bakeShadow, lamp } from './house.js';
 import { loadCabin, lookAround } from './cabin.js';
 import { loadTrees } from './trees.js';
-import { buildBackdrop, buildShip, buildSwarm, buildHole, buildMail, buildGalaxy } from './space.js';
+import { buildBackdrop, loadShip, loadNebula, buildShip, buildSwarm, buildHole, buildMail, buildGalaxy } from './space.js';
 import { viewAt, place, S_MIN, S_MAX } from './path.js';
 import { Post } from './post.js';
 import { Score } from './audio.js';
@@ -35,7 +35,7 @@ async function build() {
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping; renderer.autoClear = false; renderer.sortObjects = true;
   post = new Post(renderer, phone ? 2 : 4);
   say('Building the valley', 0.03); await pause();
-  await Promise.all([loadTerrain(renderer), loadCabin(renderer), loadTrees(renderer)]);
+  await Promise.all([loadTerrain(renderer), loadCabin(renderer), loadTrees(renderer), loadShip(), loadNebula()]);
   const it = buildRing(phone ? 0.62 : Math.min(1, quality)); let r; while (!(r = it.next()).done) { say('Building the valley', 0.03 + r.value * 0.5); await pause(); }
   near = new THREE.Scene(); ringGroup = r.value.mesh; ringGroup.renderOrder = -1; near.add(ringGroup);
   say('Building the house', 0.56); await pause();
@@ -45,8 +45,8 @@ async function build() {
   const back = buildBackdrop(quality), cr = new THREE.WebGLCubeRenderTarget(phone ? 512 : 1024, { type: THREE.HalfFloatType }), cc = new THREE.CubeCamera(0.1, 10, cr); cc.update(renderer, back.scene); cube = cr.texture;
   say('Building the archive', 0.70); await pause(); const hole = buildHole(cube);
   say('Building the swarm', 0.76); await pause(); const swarm = buildSwarm(quality); ship = buildShip(quality);
-  ship.origin.copy(place(7.35, 0.30, 0.20, 0.24)); { const q = new THREE.Quaternion(), p = new THREE.Vector3(); viewAt(7.35, p, q); ship.ship.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.30, -0.62, 0.10))); }
-  say('Placing the nearest stars', 0.82); await pause(); const mail = buildMail(quality); mail.nebula.position.copy(place(17.55, 0.42, -0.08, 1.02).divideScalar(LY));
+  ship.origin.copy(place(7.35, 0.30, 0.17, 0.19)); { const q = new THREE.Quaternion(), p = new THREE.Vector3(); viewAt(7.35, p, q); ship.ship.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.66, -0.58, 0.16))); }
+  say('Placing the nearest stars', 0.82); await pause(); const mail = buildMail(quality); mail.nebula.position.copy(place(17.55, 0.34, -0.02, 1.62).divideScalar(LY));
   say('Building the galaxy', 0.90); await pause(); const gal = buildGalaxy(renderer, quality); gal.setAnswer(place(21.02, -0.62, 0.62, 9).normalize().multiplyScalar(2600));
   layers = { back, gal, mail, hole, swarm, ship };
   // go everywhere once, very small, so that nothing has to compile mid-journey

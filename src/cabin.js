@@ -7,11 +7,11 @@ const D = { meta: null, bin: null, tex: {} };
 export const env = { value: null };               // the room as the lamp sees it, for brass and glass
 export const canSpot = { at: { value: new THREE.Vector2() }, down: { value: 1 } };
 
-async function inflate(url) {
+export async function inflate(url) {
   const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`);
   return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
-async function lightmap(url, renderer) {
+export async function lightmap(url, renderer) {
   const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`);
   const t = new THREE.Texture(await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', imageOrientation: 'none' }));
   t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t;
@@ -90,7 +90,7 @@ void main(){
     lm*=mix(1.,clamp((dot(n,l)+.12)/(nl+.12),.3,1.7),vis);
     if(vPos.x<.27&&vN.y>.8&&vPos.y>-.31&&vPos.y<-.285) lm*=1.-.8*exp(-pow(length(vPos.xz-uCan)/.066,4.))*uCanDown;
     if(vPos.x<.27&&vN.y>.8&&vPos.y>-.31&&vPos.y<-.285) lm=mix(lm,vec3(.62,.42,.26),.55*exp(-pow(length(vPos.xz)/.13,4.)));   // light through the oil
-    vec3 E=lm*flameCol; if(vK==12.) E*=2.2; col=alb*E*(1.-metal)+alb*vec3(.11,.19,.34)*ao*(1.-metal);
+    vec3 E=lm*flameCol; if(vK==12.) E*=2.2; col=alb*E*(1.-metal)+alb*vec3(.075,.13,.23)*ao*(1.-metal);
     vec3 hv=normalize(l-V); float sp=ggx(max(dot(n,hv),0.),max(rough*rough,.012))*max(dot(n,l),0.)*vis*.25/max(nv,.25);
     vec3 F0=mix(vec3(spec),vC*1.25,metal); vec3 F=F0+(1.-F0)*pow(1.-nv,5.)*(1.-rough)*step(.001,spec+metal);
     float amb=clamp(max(lm.g,ao)*2.+.25,0.,1.);

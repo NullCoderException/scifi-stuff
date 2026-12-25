@@ -13,6 +13,7 @@ from numpy.linalg import norm
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'assets'
 PREVIEW = '--preview' in sys.argv
+KEEP = '--keep-light' in sys.argv              # geometry only, over lightmaps already baked
 PLAIN, WOOD, TALLY, STONE, EMBER, IRON, BRASS, SNOW, LOG, END, CLOTH, ICE, GLASS = range(13)
 X0, X1, Z0, Z1 = -.25, 5.7, -1.6, 3.2          # outline
 FLOOR, EAVE, RIDGE, MID, HALF = -1.3, 1.37, 2.87, .8, 2.82
@@ -22,13 +23,13 @@ roof_y = lambda z: RIDGE - (RIDGE - EAVE) * np.abs(z - MID) / HALF
 
 # ---------------------------------------------------------------- mesh kit
 class Group:
-    def __init__(s, name): s.name, s.V, s.N, s.G, s.C, s.K, s.F, s.n = name, [], [], [], [], [], [], 0
-    def add(s, V, N, G, F, color, kind):
+    def __init__(s, name): s.name, s.V, s.N, s.G, s.C, s.K, s.F, s.L, s.n = name, [], [], [], [], [], [], [], 0
+    def add(s, V, N, G, F, color, kind, L=None):
         V = np.asarray(V, float); k = len(V); c = hexc(color) if np.isscalar(color) else np.asarray(color)
         s.V.append(V); s.N.append(np.asarray(N, float)); s.G.append(np.asarray(G, float)); s.C.append(np.broadcast_to(c, (k, 3)).copy())
-        s.K.append(np.broadcast_to(kind, (k,)).copy()); s.F.append(np.asarray(F, int) + s.n); s.n += k
+        s.K.append(np.broadcast_to(kind, (k,)).copy()); s.F.append(np.asarray(F, int) + s.n); s.L.append(np.asarray(F if L is None else L, int) + s.n); s.n += k
     def done(s):
-        for a in 'VNGCKF': setattr(s, a, np.concatenate(getattr(s, a)))
+        for a in 'VNGCKFL': setattr(s, a, np.concatenate(getattr(s, a)))
         s.N /= np.maximum(norm(s.N, axis=1, keepdims=True), 1e-9)
 near, room, shell = Group('near'), Group('in'), Group('out')
 
@@ -49,21 +50,21 @@ def box(g, x0, x1, y0, y1, z0, z1, color, kind=WOOD, bevel=.004, axis=None, R=No
                     p = np.zeros(3); p[f] = sg * h[f]; p[u] = su * (h[u] - b); p[v] = sv * (h[v] - b); n = np.zeros(3); n[f] = sg
                     idx[(f, sg, su, sv)] = len(V); V.append(p); N.append(n); G.append([p[a] + seed, p[o] + f * .7 + sg * .31 + seed, seed])
     at = lambda f, s: idx[(f, s[f], s[(f + 1) % 3], s[(f + 2) % 3])]
-    T = []
-    def quad(a, b_, c_, d):
+    T, L = [], []
+    def quad(a, b_, c_, d, edge=False):         # an eased edge borrows its light from the face beside it
         n = np.cross(V[b_] - V[a], V[c_] - V[a]); m = N[a] + N[b_] + N[c_] + N[d]
-        T.extend([[a, b_, c_], [a, c_, d]] if n @ m > 0 else [[a, c_, b_], [a, d, c_]])
+        t = [[a, b_, c_], [a, c_, d]] if n @ m > 0 else [[a, c_, b_], [a, d, c_]]; T.extend(t); w = {a: a, b_: b_, c_: b_, d: a} if edge else {q: q for q in (a, b_, c_, d)}; L.extend([[w[q] for q in f] for f in t])
     for f in range(3):
         for sg in (-1, 1): quad(idx[(f, sg, -1, -1)], idx[(f, sg, 1, -1)], idx[(f, sg, 1, 1)], idx[(f, sg, -1, 1)])
         for s1 in (-1, 1):                          # the four edges running along axis f
             for s2 in (-1, 1):
                 p, q = (f + 1) % 3, (f + 2) % 3; s = [0, 0, 0]; s[p], s[q] = s1, s2; e = s.copy(); s[f], e[f] = -1, 1
-                quad(at(p, s), at(p, e), at(q, e), at(q, s))
+                quad(at(p, s), at(p, e), at(q, e), at(q, s), True)
     for s in np.ndindex(2, 2, 2):
-        s = [q * 2 - 1 for q in s]; a, b_, c_ = at(0, s), at(1, s), at(2, s); n = np.cross(V[b_] - V[a], V[c_] - V[a]); T.append([a, b_, c_] if n @ np.array(s) > 0 else [a, c_, b_])
+        s = [q * 2 - 1 for q in s]; a, b_, c_ = at(0, s), at(1, s), at(2, s); n = np.cross(V[b_] - V[a], V[c_] - V[a]); T.append([a, b_, c_] if n @ np.array(s) > 0 else [a, c_, b_]); L.append([a, a, a])
     V, N = np.array(V), np.array(N); R = I3 if R is None else R
     col = (hexc(color) if np.isscalar(color) else color) * (1 + tint * (rnd.rand() * 2 - 1))
-    g.add(V @ R.T + c, N @ R.T, G, T, col, kind)
+    g.add(V @ R.T + c, N @ R.T, G, T, col, kind, L)
 
 def sweep(g, P, r, seg, color, kind, caps=True, wob=0, capkind=None, capcolor=None, flat=1):
     """A round section along points P, radius per point. Grain follows the length."""
@@ -434,6 +435,9 @@ def bake():
     me = bpy.data.meshes.new('snow'); me.from_pydata([[-40, -40, -1.36], [40, -40, -1.36], [40, 40, -1.36], [-40, 40, -1.36]], [], [[0, 1, 2, 3]]); ob = bpy.data.objects.new('snow', me); sc.collection.objects.link(ob); mt = bpy.data.materials.new('s'); mt.use_nodes = True; mt.node_tree.nodes['Principled BSDF'].inputs[0].default_value = (.8, .84, .9, 1); me.materials.append(mt)
     L = bpy.data.lights.new('flame', 'POINT'); L.energy = 40; L.shadow_soft_size = .012; lo = bpy.data.objects.new('flame', L); lo.location = (0, 0, .006); sc.collection.objects.link(lo)
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; res = {}
+    for g in (near, room, shell):                    # the uv each vertex has on its own face
+        own = g.F == g.L; home = np.zeros((len(g.V), 2), np.float32); f = own.all(1); home[g.F[f].ravel()] = g.uv.reshape(-1, 3, 2)[f].reshape(-1, 2); g.uv = np.where(f[:, None, None], g.uv.reshape(-1, 3, 2), home[g.L]).reshape(-1, 2)
+    if KEEP: return None
     for pas, spp in (('lamp', 56 if not PREVIEW else 32), ('sky', 64 if not PREVIEW else 32)):
         lo.hide_render = pas == 'sky'; bg.inputs[0].default_value = (1, 1, 1, 1); bg.inputs[1].default_value = 1. if pas == 'sky' else 0.; cy.samples = spp
         for g in (near, room, shell):
@@ -455,23 +459,26 @@ def position_map(g):
         if k.any(): uu, vv = u.clip(0, 1)[k][:, None], v.clip(0, 1)[k][:, None]; P[y[k], x[k]] = V[t, 0] * (1 - uu - vv) + V[t, 1] * uu + V[t, 2] * vv; m[y[k], x[k]] = True
     return P, m
 
-def export(res):
+def light(g, res, cal):
     from PIL import Image
     from scipy.ndimage import distance_transform_edt, gaussian_filter
+    sky = res['sky', g.name].mean(-1); P, m = position_map(g); lampmap = np.zeros((g.size, g.size, 3), np.float32)
+    if ('lamp', g.name) in res: lampmap = res['lamp', g.name] * (P ** 2).sum(-1)[..., None] / cal
+    # quieten: blur within islands, hardest where the light is all bounce
+    def quiet(a, s):
+        w = m.astype(np.float32); return gaussian_filter(a * w, s) / np.maximum(gaussian_filter(w, s), 1e-4)
+    L = np.stack([quiet(lampmap[..., c], 1.3) for c in range(3)], -1); L0 = np.stack([quiet(lampmap[..., c], .5) for c in range(3)], -1); k = np.clip(np.abs(L0 - L).max(-1) / (L.max(-1) * .25 + .02), 0, 1)[..., None]; lampmap = L * (1 - k) + L0 * k; sky = quiet(sky, .9)
+    ix = distance_transform_edt(~m, return_distances=False, return_indices=True); lampmap, sky = lampmap[ix[0], ix[1]], sky[ix[0], ix[1]]
+    print(g.name, 'lamp p50/99', np.percentile(lampmap[m], [50, 90, 99, 99.9]).round(3), 'sky', np.percentile(sky[m], [5, 50, 95]).round(3), 'fill', m.mean().round(2))
+    enc = lambda a, top: (np.sqrt(np.clip(a / top, 0, 1)) * 255 + .5).astype(np.uint8)
+    if ('lamp', g.name) in res: Image.fromarray(enc(lampmap, 4)).save(f'{OUT}/house-{g.name}-lamp.webp', quality=92, method=5)
+    Image.fromarray(enc(sky, 1.5)).save(f'{OUT}/house-{g.name}-sky.webp', quality=88, method=5)
+
+def export(res):
     meta, blob, off = {}, [], 0
     cal = 40 / (4 * math.pi ** 2)                    # Blender watts to "1 facing the flame at a metre"
     for g in (near, room, shell):
-        sky = res['sky', g.name].mean(-1); P, m = position_map(g); lampmap = np.zeros((g.size, g.size, 3), np.float32)
-        if ('lamp', g.name) in res: lampmap = res['lamp', g.name] * (P ** 2).sum(-1)[..., None] / cal
-        # quieten: blur within islands, hardest where the light is all bounce
-        def quiet(a, s):
-            w = m.astype(np.float32); return gaussian_filter(a * w, s) / np.maximum(gaussian_filter(w, s), 1e-4)
-        L = np.stack([quiet(lampmap[..., c], 1.3) for c in range(3)], -1); L0 = np.stack([quiet(lampmap[..., c], .5) for c in range(3)], -1); k = np.clip(np.abs(L0 - L).max(-1) / (L.max(-1) * .25 + .02), 0, 1)[..., None]; lampmap = L * (1 - k) + L0 * k; sky = quiet(sky, .9)
-        ix = distance_transform_edt(~m, return_distances=False, return_indices=True); lampmap, sky = lampmap[ix[0], ix[1]], sky[ix[0], ix[1]]
-        print(g.name, 'lamp p50/99', np.percentile(lampmap[m], [50, 90, 99, 99.9]).round(3), 'sky', np.percentile(sky[m], [5, 50, 95]).round(3), 'fill', m.mean().round(2))
-        enc = lambda a, top: (np.sqrt(np.clip(a / top, 0, 1)) * 255 + .5).astype(np.uint8)
-        if ('lamp', g.name) in res: Image.fromarray(enc(lampmap, 4)).save(f'{OUT}/house-{g.name}-lamp.webp', quality=92, method=5)
-        Image.fromarray(enc(sky, 1.5)).save(f'{OUT}/house-{g.name}-sky.webp', quality=88, method=5)
+        if res: light(g, res, cal)
         # split vertices where the unwrap did, then pack
         f = g.F.ravel(); q = np.round(g.uv * 65535).astype(np.int64); key = f.astype(np.int64) << 32 | q[:, 0] << 16 | q[:, 1]; _, first, inv = np.unique(key, return_index=True, return_inverse=True); v = f[first]; n = len(v)
         lo, hi = g.V.min(0), g.V.max(0); pos = np.zeros((n, 4), np.uint16); pos[:, :3] = np.round((g.V[v] - lo) / (hi - lo) * 65535); pos[:, 3] = g.K[v]
