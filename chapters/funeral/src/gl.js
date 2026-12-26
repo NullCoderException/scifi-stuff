@@ -75,7 +75,7 @@ uniform float uK[NLAY], uK2[NLAY]; uniform vec4 uWave[NLAY]; uniform vec2 uWaveF
 uniform vec3 uGlow[NGLOW]; uniform vec4 uWater; uniform vec3 uAbsorb; uniform vec4 uCaus; uniform float uFlick, uTime, uDyn, uExtra;
 uniform samplerCube uP0[NLAY], uP1[NLAY]; uniform vec3 uPPos[2], uPLo[2], uPHi[2];
 uniform vec3 uLampP, uLampC, uEye; uniform samplerCube uShadow; uniform float uShadowOn;
-uniform sampler2D uRefl; uniform vec4 uReflOn; uniform vec2 uRes; uniform float uClip; uniform vec4 uFog; uniform vec3 uWet;
+uniform sampler2D uRefl; uniform vec4 uReflOn; uniform vec2 uRes; uniform vec4 uFog; uniform vec3 uWet;
 float kAt(int i, vec3 p){ float c = dot(p, uWave[i].xyz); return mix(uK[i], uK2[i], smoothstep(0., uWave[i].w, uWaveF[i].x - c)); }
 vec3 box(vec3 p, vec3 r, int k){ vec3 a = (uPHi[k] - p) / r, b = (uPLo[k] - p) / r, m = max(a, b); return p + r * max(0., min(min(m.x, m.y), m.z)) - uPPos[k]; }
 vec3 probe(vec3 p, vec3 r, float lod, vec3 k, float w){
@@ -107,7 +107,6 @@ vec3 glowface(vec3 t, vec3 g, vec3 V, vec3 N){
   return t * mix(.55, 1., abs(dot(N, V))); }
 float ggx(float nh, float a){ float d = nh * nh * (a * a - 1.) + 1.; return a * a / (PI * d * d); }
 void main(){
-  if(uClip > -900. && vP.y < uClip) discard;
   vec3 k = vec3(kAt(0, vP), kAt(1, vP), kAt(2, vP));
   if(vMat >= 128){ vec3 g = uGlow[vMat - 128]; int l = int(g.y); vec3 V = normalize(uEye - vP), N = normalize(vN); vec3 c = glowface(pow(clamp(vTint, 0., 1.), vec3(2.2)), g, V, N) * g.x * (l == 0 ? k.x : l == 1 ? k.y : k.z); o = vec4(enc(max(seen(c, vP), 0.)), 1.); return; }
   vec2 m = uMat[vMat]; vec2 st = vUv / m.x; vec4 al = texture(uAlb, vec3(st, float(vMat))); vec3 nr = texture(uNrm, vec3(st, float(vMat))).rgb;

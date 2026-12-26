@@ -35,6 +35,7 @@ export class Post {
         float g = hash(gl_FragCoord.xy + fract(uTime) * 917.) + hash(gl_FragCoord.xy * 1.7 + fract(uTime * 1.3) * 611.) - 1.; float y = lum(c); c += g * uGrain * (.35 + .65 * (1. - y)) * .035; c = mix(vec3(0.), c, uFade); o = vec4(c + (hash(gl_FragCoord.xy + 3.) - .5) / 255., 1.); }`,
       { uT: U(null), uB: U(null), uS: U(null), uA: U(null), uExp: U(new THREE.Vector4(1, .5, -1, 2)), uTime: U(0), uFade: U(1), uGrain: U(1), uRes: U(new THREE.Vector2()), uLift: U(V3()), uShaftOn: U(0), uEnc: ENC });
   }
+  msaa(n) { if (this.main.samples !== n) { this.main.samples = n; this.main.dispose(); } }
   size(w, h) { this.w = w; this.h = h; this.main.setSize(w, h); this.shaft.forEach(s => s.setSize(w >> 1, h >> 1)); let a = w, b = h; this.mips.forEach(m => { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); m.setSize(a, b); }); }
   run(cam, dt, time, { shafts = false, snap = false } = {}) {
     const r = this.r, D = this.main.depthTexture; this.frame = (this.frame || 0) + 1;

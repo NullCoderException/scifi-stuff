@@ -9,11 +9,14 @@ import { Dust, Leaves, Fleet, rnd } from './bits.js';
 import { Sound } from './sound.js';
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), body = document.body, web = p => V3(p[0], p[2], -p[1]), wait = s => new Promise(r => timers.push({ t: now + s, r }));
 const touch = matchMedia('(pointer:coarse)').matches, small = Q.has('small') || (touch && Math.min(screen.width, screen.height) < 900), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-let now = 0, timers = [], story, times = {}, shared, hull, skiff, lampRoom, cur = null, mode = 'title', auto = false, paused = false, taken = new Set(), scale = small ? 1 : 1.5, slow = 0;
+let now = 0, timers = [], story, times = {}, shared, hull, skiff, lampRoom, cur = null, mode = 'title', auto = false, paused = false, taken = new Set(), scale = 1, level = small ? 2 : 0;
+// How much work a frame is. A machine starts where its first pictures say it belongs, and moves down quickly when frames run late.
+//               scale, samples, reflection (part of the picture's size), a new lamp shadow every n frames, error allowed far away (pixels), half-size light
+const LEVELS = [[1.5, 4, .5, 2, 1.2, 0], [1.25, 4, .5, 2, 1.4, 1], [1.05, 4, .5, 2, 1.6, 1], [.9, 2, .4, 3, 2, 1], [.75, 2, .35, 3, 2.4, 1], [.62, 2, .3, 4, 3, 1], [.5, 2, .25, 4, 3.5, 1]], L_ = i => LEVELS[level][i];
 const cv = $('#view'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: Q.has('shot') }); R.outputColorSpace = THREE.LinearSRGBColorSpace; R.toneMapping = THREE.NoToneMapping; R.info.autoReset = false; R.debug.checkShaderErrors = Q.has('shot');
 const post = new Post(R, { samples: small ? 2 : 4 }), mirror = new Mirror(), shadow = new LampShadow(small ? 384 : 768), cam = new THREE.PerspectiveCamera(70, 1, .05, 4000), snd = new Sound();
 const me = { x: 0, y: 0, z: 0, s: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, bob: 0, looked: -9, as: 0 }, hand = { on: false, k: 0, p: V3(), v: V3(), sway: new THREE.Vector2() };
-function size() { const w = innerWidth, h = innerHeight, k = Math.min(scale, 2560 / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k); R.setPixelRatio(1); R.setSize(W, H, false); post.size(W, H); mirror.size(W, H); cam.aspect = w / h; shared?.uRes.value.set(W, H); }
+function size(k0 = L_(0)) { if (typeof k0 !== 'number') k0 = L_(0); scale = k0; const w = innerWidth, h = innerHeight, k = Math.min(scale, 2560 / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k); R.setPixelRatio(1); R.setSize(W, H, false); post.size(W, H); post.msaa(small ? 2 : L_(1)); mirror.size(W, H, L_(2)); cam.aspect = w / h; shared?.uRes.value.set(W, H); }
 addEventListener('resize', size);
 
 // ---------------------------------------------------------------- speech
@@ -44,8 +47,10 @@ function layout() {
 
 // ---------------------------------------------------------------- rooms
 const base = 'assets/', DATA = k => story.rooms.find(r => r.key === k);
-async function load(k, o = {}) { return Room.load(k, base, R, shared, { small, ...o }); }
-function warm(k) { if (!k || Q.has('shot')) return; fetch(`${base}${k}/room.json`).then(r => r.json()).then(j => { fetch(`${base}${k}/geo.png`); const s = small ? '.s' : ''; Object.keys(j.maps).forEach(m => fetch(`${base}${k}/${m}${s}.webp`)); }).catch(() => { }); }
+async function load(k, o = {}) { return Room.load(k, base, R, shared, { small: small || !!L_(5), ...o }); }
+let warming = 0;
+/** fetches the next room's files ahead of time, one after another and at low priority, so this room stays smooth */
+async function warm(k) { if (!k || Q.has('shot')) return; const me_ = ++warming, get = f => fetch(`${base}${k}/${f}`, { priority: 'low' }); try { const j = await get('room.json').then(r => r.json()); for (const f of ['geo.png', ...Object.keys(j.maps).map(m => `${m}${small || L_(5) ? '.s' : ''}.webp`)]) { if (me_ !== warming) return; await get(f).then(r => r.blob()); } } catch { /* it will be fetched when it is needed */ } }
 async function enter(k) {
   const d = DATA(k), i = story.rooms.indexOf(d); if (cur) { clearSpots(); cur.room.dispose(); cur = null; } talk.q = talk.q.filter(l => l.keep);
   const room = await load(k); const S = stage(room, post, shared), P = new Path(room.info.meta.path, k === 'bridge' || k === 'cupboard'); cur = { key: k, i, d, room, S, P, done: 0, flip: 0, state: 'walk', said: 0, t: 0, ymode: !P.open };
@@ -98,7 +103,7 @@ function windowBoats(room) {
 }
 // ---------------------------------------------------------------- input
 const keys = new Set(), stick = { x: 0, y: 0 }; let drag = null, moved = 0;
-addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toLowerCase(); if (!$('#paper').hidden) { if (k === 'escape') $('#paper button').click(); return; } if (/^arrow|^[wasd ]$/.test(k) && mode !== 'title') { if (k === ' ' && document.activeElement?.tagName === 'BUTTON') return; e.preventDefault(); } keys.add(k); if (e.repeat || mode === 'title') return; if ((k === 'e' || k === ' ' || (k === 'enter' && document.activeElement === cv)) && spots.near) use(spots.near); if (k === 'l') document.pointerLockElement ? document.exitPointerLock() : cv.requestPointerLock?.(); if (k === 'm') setSound(); if (/^arrow|^[wasd]$/.test(k) && auto) setAuto(false); });
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toLowerCase(); if (!$('#paper').hidden) { if (k === 'escape') $('#paper button').click(); return; } if (/^arrow|^[wasd ]$/.test(k) && mode !== 'title') { if (k === ' ' && document.activeElement?.tagName === 'BUTTON') return; e.preventDefault(); } keys.add(k); if (e.repeat || mode === 'title') return; if ((k === 'e' || k === ' ' || (k === 'enter' && document.activeElement === cv)) && spots.near) use(spots.near); if (k === 'l') document.pointerLockElement ? document.exitPointerLock() : cv.requestPointerLock?.(); if (k === 'm') setSound(); if (k === 'f') { meter = !meter; $('#rate').textContent = ''; } if (/^arrow|^[wasd]$/.test(k) && auto) setAuto(false); });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase())); addEventListener('blur', () => keys.clear());
 const turn = (dx, dy, k) => { me.yaw += dx * k; me.pitch = clamp(me.pitch - dy * k, -1.25, 1.25); me.looked = now; me.face = null; };
 cv.addEventListener('pointerdown', e => { cv.focus(); if (document.pointerLockElement) { if (spots.near) use(spots.near); return; } drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; moved = 0; cv.setPointerCapture(e.pointerId); });
@@ -138,14 +143,26 @@ function lampTo(dt) {
   g.position.copy(off); g.rotation.set(Math.sin(b) * .05 * amp * e, me.yaw * -e + .5, Math.cos(b * .5) * .04 * amp * e); g.scale.setScalar(c.key === 'cupboard' ? .62 : 1); g.updateMatrixWorld(true); return true;
 }
 const drawLamp = () => { gl.depthRange(0, .04); R.render(lampRoom.scene, cam); gl.depthRange(0, 1); };
+const HEAVY = +Q.get('heavy') || 1;   // for testing: draw every picture this many times, to play a slower machine
 let tick = 0, last = 0; const clear = () => { R.setRenderTarget(post.main); R.setClearColor(0, 1); R.clear(); };
 function frame(t) {
-  requestAnimationFrame(frame); if (Q.has('shot') && !window.live) return; const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; step(dt); adapt(dt);
+  requestAnimationFrame(frame); if (Q.has('shot') && !window.live) return; const ms = t - last || 16, dt = Math.min(.1, ms / 1000); last = t; step(dt); for (let i = 1; i < HEAVY; i++) step(1e-6); adapt(ms); if (meter) rate(ms);
 }
-function adapt(dt) { if (document.hidden || Q.has('shot') || mode === 'between') return; slow = slow * .97 + dt * .03; if (now < (adapt.t || 6)) return;
-  const top = small ? 1 : 1.5, to = v => { scale = v; size(); slow = .0167; };
-  if (slow > .0195 && scale > .62) { to(Math.max(.62, scale * .86)); adapt.t = now + 3; adapt.wait = Math.min(120, (adapt.wait || 6) * 2); adapt.up = now + adapt.wait; }   // each drop makes the next climb wait longer
-  else if (slow < .0178 && scale < top && now > adapt.up) { to(Math.min(top, scale / .86)); adapt.t = now + 2; adapt.up = now + 6; } }
+let meter = false, rateT = 0, rateN = 0;
+/** F shows the frame rate, for finding out what a slow machine is doing */
+function rate(ms) { rateT += ms; rateN++; if (rateT < 1000) return; $('#rate').textContent = `${Math.round(rateN * 1000 / rateT)} frames a second, ${post.w} × ${post.h}, level ${level} of ${LEVELS.length - 1}`; rateT = rateN = 0; }
+const pace = { a: [], wall: 0, hold: 2500, up: 0, wait: 20, cap: 1, best: 0, climbed: -1e9 };
+/** real milliseconds between frames, not story time: story time runs slow when frames do */
+function adapt(ms) {
+  if (document.hidden || Q.has('shot') || mode === 'between' || ms > 1500) { pace.a.length = 0; return; } const P = pace; P.wall += ms; if (P.wall < P.hold) return; P.a.push(ms); P.sum = (P.sum || 0) + ms; if (P.a.length < 8 || P.sum < 700) return;
+  const a = P.a.sort((x, y) => x - y), n = Math.max(6, a.length - 2), avg = a.slice(0, n).reduce((x, y) => x + y) / n; P.a = []; P.sum = 0; const late = 19.6 * P.cap, last = LEVELS.length - 1, to = l => { level = clamp(l, 0, last); size(); P.hold = P.wall + 350; if (L_(5)) cur?.room.shrink(); };
+  if (avg > late) { if (P.wall - P.climbed < 20000) P.wait = Math.min(600, P.wait * 3); P.up = P.wall + P.wait * 1000; if (level === last) return;
+    if (P.from === undefined) { P.from = level; P.was = avg; } else if (P.cap === 1 && level - P.from > 1 && avg > 31 && avg < 35 && P.was < 35) { P.cap = 2; const b = P.from; P.from = undefined; return to(b); }   // a browser saving power shows 30 frames a second whatever we do: give the picture back
+    to(level + (avg > 45 * P.cap ? 3 : avg > 27 * P.cap ? 2 : 1)); }
+  else { P.from = undefined; if (avg < 17.7 * P.cap && level > P.best && P.wall > P.up) { P.climbed = P.wall; P.up = P.wall + 8000; to(level - 1); } }
+}
+/** times the title picture on this machine, to choose where to start */
+function measure() { const g = R.getContext(), p = new Uint8Array(4); let best = 1e9; for (let i = 0; i < 14; i++) { const t = performance.now(); step(1e-4); R.setRenderTarget(null); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); best = Math.min(best, performance.now() - t); } return best; }
 function step(dt) {
   now += dt; tick++; if (fadeV !== fadeTo) { fadeV = fadeTo > fadeV ? Math.min(fadeTo, fadeV + dt * fadeK) : Math.max(fadeTo, fadeV - dt * fadeK); } if (fadeV === fadeTo && fadeR) { const r = fadeR; fadeR = null; r(); } post.mOut.uniforms.uFade.value = smooth(0, 1, fadeV);
   const due = timers.filter(x => x.t <= now); timers = timers.filter(x => x.t > now); due.forEach(x => x.r()); if (hintT && now > hintT) { hintT = 0; hintOff(); } speak(); body.classList.toggle('still', now - me.looked > 5 && mode !== 'title' && !touch);
@@ -153,9 +170,9 @@ function step(dt) {
   if (outside.on && outside.room) return drawOutside(dt); if (!cur || cur.dead) { clear(); post.run(cam, dt, now, {}); return; }
   if (mode === 'walk') walk(dt); const c = cur, S = c.S, bob = calm ? 0 : .012 * Math.abs(Math.sin(me.bob * Math.PI)); cam.near = .05; cam.far = 4000; cam.fov = innerWidth < innerHeight ? 82 : 68; cam.position.set(me.x, me.z + 1.64 - bob, -me.y); cam.rotation.set(me.pitch, -me.yaw, 0, 'YXZ'); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   if (c.state === 'flip') c.flip = smooth(0, 1, (now - c.flipT) / c.flipLen); if (c.state === 'dying') { c.flip = 1; c.done = clamp((now - c.dieT) / S.len); } S.set(c.done, now); S.flip(c.flip); if (c.mop && c.room.parts.Pmop) { const e = smooth(0, 1.4, now - c.mop); c.room.parts.Pmop.position.y = (c.room.parts.Pmop.userData.y ??= c.room.parts.Pmop.position.y) + .14 * e; }
-  const lamp = lampTo(dt); shared.uEye.value.copy(cam.position); const fl = 1 + .05 * Math.sin(now * 9.1) + .03 * Math.sin(now * 23.7); if (lamp) { if (tick % 2 || snap) shared.uLampP.value.set(0, .125, 0).applyMatrix4(lampRoom.scene.matrixWorld); const k = S.lamp * lerp(.5, 1, c.done) * fl * (hand.on || c.key === 'hall' ? 1 : 0); shared.uLampC.value.set(1, .60, .27).multiplyScalar(k); shared.uShadowOn.value = 1; if (tick % 2 || snap) shadow.render(R, c.room.scene, shared.uLampP.value); } else { shared.uLampC.value.setScalar(0); shared.uShadowOn.value = 0; }
+  const px = 2 * Math.tan(cam.fov * Math.PI / 360) / post.h; const lamp = lampTo(dt); shared.uEye.value.copy(cam.position); const fl = 1 + .05 * Math.sin(now * 9.1) + .03 * Math.sin(now * 23.7); if (lamp) { if (tick % L_(3) === 0 || snap) shared.uLampP.value.set(0, .125, 0).applyMatrix4(lampRoom.scene.matrixWorld); const k = S.lamp * lerp(.5, 1, c.done) * fl * (hand.on || c.key === 'hall' ? 1 : 0); shared.uLampC.value.set(1, .60, .27).multiplyScalar(k); shared.uShadowOn.value = 1; if (tick % L_(3) === 0 || snap) c.room.detail(shared.uLampP.value, .006), shadow.render(R, c.room.scene, shared.uLampP.value); } else { shared.uLampC.value.setScalar(0); shared.uShadowOn.value = 0; }
   if (c.dust) { c.dust.u.uPx.value = post.h; c.dust.u.uAmb.value.set(.030, .024, .016).multiplyScalar(S.dust * (1 - c.done)); } if (c.fleet) { c.fleet.u.uTime.value = now; c.fleet.u.uPx.value = post.h; } if (c.key === 'cistern' && Math.random() < dt * .5) snd.drip();
-  if (S.floor !== undefined) { if (c.key === 'street' && me.z > 1) { shared.uReflOn.value.x = 0; } else { shared.uReflOn.value.x = c.key === 'cistern' ? 0 : 1; } mirror.render(R, c.room.scene, cam, S.floor, shared); } clear(); R.render(c.room.scene, cam); if (lamp) { Object.assign(shared.uReflOn.value, { x: 0 }); const lc = shared.uLampC.value.clone(); shared.uLampC.value.multiplyScalar(.10); shared.uShadowOn.value = 0; R.autoClear = false; drawLamp(); shared.uLampC.value.copy(lc); }
+  if (S.floor !== undefined) { if (c.key === 'street' && me.z > 1) { shared.uReflOn.value.x = 0; } else { shared.uReflOn.value.x = c.key === 'cistern' ? 0 : 1; } if (shared.uReflOn.value.x || S.wet) { c.room.detail(cam.position, L_(4) * 2 / L_(2) / 1.2 * px); mirror.render(R, c.room.scene, cam, S.floor, shared); } } c.room.detail(cam.position, L_(4) * px); clear(); R.render(c.room.scene, cam); if (lamp) { Object.assign(shared.uReflOn.value, { x: 0 }); const lc = shared.uLampC.value.clone(); shared.uLampC.value.multiplyScalar(.10); shared.uShadowOn.value = 0; R.autoClear = false; drawLamp(); shared.uLampC.value.copy(lc); }
   layout(); post.run(cam, dt, now, { shafts: S.shafts && post.mShaft.uniforms.uMode.value > .5, snap: snap > 0 }); if (snap) snap--;
 }
 R.autoClear = false;
@@ -163,7 +180,7 @@ function drawOutside(dt) {
   const O = outside, S = O.S; O.S.set(O.view ? smooth(0, 1, (now - O.t0 - .8) / 5) : 1, now); cam.near = .05; cam.far = 4000; shared.uLampC.value.setScalar(0); shared.uShadowOn.value = 0; shared.uReflOn.value.x = 0;
   if (O.end === undefined) { const [a, b, f] = O.view || (innerWidth < innerHeight ? TALL : TITLE), t = now - (O.t0 || 0), p = web(a), q = web(b); p.lerp(q, .010 * Math.min(t, 14)); p.x += t * .45; cam.fov = innerWidth < innerHeight ? f * 1.35 : f; cam.position.copy(p); cam.lookAt(q); if (!O.view) S.set(0); if (O.sky !== O.view) { O.sky = O.view; O.view ? S.skyBox.set(...S.sky0) : S.skyBox.set(web([.78, .40, -.50]).normalize(), .50, web([-.75, .20, .55]), { spin: 2.4, town: 1, bright: .7 }); } }
   else { const t = now - O.end, p = PATHOUT(t); cam.fov = innerWidth < innerHeight ? 84 : 66; cam.position.copy(web(p)); const a = Math.sin(now * .5) * .008, b = Math.sin(now * .37) * .010; cam.rotation.set(me.pitch + a, -me.yaw, b, 'YXZ'); if (O.fleet) { O.fleet.u.uT.value = t; O.fleet.u.uTime.value = now; O.fleet.u.uPx.value = post.h; } }
-  cam.updateProjectionMatrix(); cam.updateMatrixWorld(); shared.uEye.value.copy(cam.position); clear(); R.render(O.room.scene, cam);
+  cam.updateProjectionMatrix(); cam.updateMatrixWorld(); shared.uEye.value.copy(cam.position); O.room.detail(cam.position, L_(4) * 2 * Math.tan(cam.fov * Math.PI / 360) / post.h); clear(); R.render(O.room.scene, cam);
   if (O.end !== undefined) { const t = now - O.end; R.clearDepth(); cam.position.set(0, .98, .35); cam.updateMatrixWorld(); shared.uEye.value.copy(cam.position); const L = web(skiff.info.meta.lamp); skiff.k[1] = 1 + .06 * Math.sin(now * 9); O.lamps.u.uT.value = t; O.lamps.u.uTime.value = now; O.lamps.u.uPx.value = post.h; near.forEach(({ o, p, h, lc, at }) => { lc.set(1, .58, .26).multiplyScalar(5 * smooth(at, at + 1.2, t)); o.position.y = p.y + .12 * Math.sin(now * .6 + h * 40); o.rotation.z = .04 * Math.sin(now * .5 + h * 30); }); shared.uLampP.value.copy(L).add(V3(0, .125, 0)); R.render(skiff.scene, cam);
     lampRoom.scene.position.copy(L); lampRoom.scene.rotation.set(0, .6, 0); lampRoom.scene.updateMatrixWorld(true); R.render(lampRoom.scene, cam); }
   post.run(cam, dt, now, { snap: snap > 0 }); if (snap) snap--;
@@ -173,12 +190,13 @@ const TITLE = [[-262, -108, 14], [-166, 22, 6], 58];
 
 // ---------------------------------------------------------------- start
 const ready = {}; let got = 0; const tickLoad = () => { got++; };
+const START = m => m < 6.2 ? 0 : m < 10 ? 1 : m < 15 ? 2 : m < 22 ? 3 : 4;
 async function boot() {
   size(); story = await fetch('src/story.json').then(r => r.json()); times = await fetch('assets/voice/times.json').then(r => r.ok ? r.json() : {}).catch(() => ({})); const mats = await materials(R, base + 'mat/', small, tickLoad); shared = sharedUniforms(mats, shadow); size();
-  outside.room = await load('outside'); outside.S = stage(outside.room, post, shared); outside.on = true; outside.t0 = now; outside.S.span = [-230, -230]; snap = 3; lampRoom = await load('props', { three: true }); lampRoom.scene.children.slice().forEach(o => { if (o.geometry && o.geometry.boundingBox.min.y < -.3) lampRoom.scene.remove(o); }); if (lampRoom.parts.Pglass) lampRoom.parts.Pglass.visible = false; fade(1, 3); requestAnimationFrame(frame);
+  outside.room = await load('outside'); outside.S = stage(outside.room, post, shared); outside.on = true; outside.t0 = now; outside.S.span = [-230, -230]; snap = 3; lampRoom = await load('props', { three: true }); lampRoom.scene.children.slice().forEach(o => { if (o.geometry && o.geometry.boundingBox.min.y < -.3) lampRoom.scene.remove(o); }); if (lampRoom.parts.Pglass) lampRoom.parts.Pglass.visible = false; fade(1, 3); if (!small && !Q.has('shot')) { const m = measure(); level = pace.best = Q.has('level') ? +Q.get('level') : START(m); console.info(`title ${m.toFixed(1)} ms, level ${level}`); size(); snap = 3; } requestAnimationFrame(frame);
   $('#rooms').append(...story.rooms.map(r => { const b = document.createElement('button'); b.textContent = r.title; b.onclick = () => goTo(r.key); return b; })); ready.skiff = load('skiff').then(r => { skiff = r; if (r.parts.Pfar) r.parts.Pfar.visible = false; return r; }); warm('hall');
-  for (const b of ['#walk', '#lead']) { $(b).disabled = false; $(b).onclick = () => start(b === '#lead'); } $('#load').textContent = ''; window.booted = true; if (Q.has('shot')) hooks();
+  for (const b of ['#walk', '#lead']) { $(b).disabled = false; $(b).onclick = () => start(b === '#lead'); } $('#load').textContent = ''; window.booted = true; if (Q.has('shot') || Q.has('peek')) hooks();
 }
 async function start(a) { snd.start(); setAuto(a); $('#title').classList.add('gone'); body.classList.add('playing'); cv.focus(); await fade(0, 1.4); outside.on = false; await enter(Q.get('room') || 'hall'); snap = 2; begin(); }
-function hooks() { Object.defineProperty(window, 'cur', { get: () => cur }); Object.assign(window, { me, hand, talk, outside, now0: () => now, snd, R, post, step, use, goTo, enter, begin, endScene, start, setAuto, throwSwitch, spotsList: () => spots, taken, setScale(s) { scale = s; size(); }, run(n, dt = 1 / 30) { for (let i = 0; i < n; i++) step(dt); }, state: () => ({ mode, key: cur?.key, st: cur?.state, s: +me.s.toFixed(1), y: +me.y.toFixed(1), len: cur?.P.len, line: talk.line?.key, q: talk.q.map(l => l.key), fade: fadeV, now: +now.toFixed(1), draws: R.info.render.calls, tris: R.info.render.triangles, near: spots.near?.label }) }); }
+function hooks() { Object.defineProperty(window, 'cur', { get: () => cur }); Object.assign(window, { mirror, shadow, cam_: cam, me, hand, talk, outside, now0: () => now, snd, R, post, step, use, goTo, enter, begin, endScene, start, setAuto, throwSwitch, spotsList: () => spots, taken, setScale(s) { size(s); }, setLevel(l) { level = l; size(); if (L_(5)) cur?.room.shrink(); }, measure, pace: Object.assign(pace, { lvl: () => level }), adapt, run(n, dt = 1 / 30) { for (let i = 0; i < n; i++) step(dt); }, state: () => ({ mode, key: cur?.key, st: cur?.state, s: +me.s.toFixed(1), y: +me.y.toFixed(1), len: cur?.P.len, line: talk.line?.key, q: talk.q.map(l => l.key), fade: fadeV, now: +now.toFixed(1), draws: R.info.render.calls, tris: R.info.render.triangles, near: spots.near?.label }) }); }
 boot().catch(e => { $('#load').textContent = 'The ship would not open here. It needs a browser with WebGL 2. ' + e.message; console.error(e); });

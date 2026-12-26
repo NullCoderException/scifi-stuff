@@ -63,6 +63,12 @@ To record one line again without changing its words, name it: `RETAKE=hall_walk0
 
 Don't bake and record at the same time. They share the GPU and speech becomes many times slower.
 
+## Weaker machines
+
+`LEVELS` in `src/main.js` lists seven amounts of work, from full quality down to a small picture with half-size light. The page times its own title picture to choose where to start, then drops one to three levels when frames run late, measured in real time. Far chunks use lighter triangle lists, which `src/unpack.js` makes while loading. Never `discard` in the main shader: Apple GPUs then shade every hidden pixel. The floor mirror cuts at the floor with its near plane instead.
+
+To test a slower machine, add `?heavy=8` to draw every picture eight times. `node tools/mem.mjs 170 "peek&heavy=8"` walks the ship in real time and prints frame rate, memory and level. In the chapter itself, F shows the frame rate.
+
 ## Costs
 
 A 4096 map at 256 samples takes 30 to 70 seconds. A whole room takes 3 to 12 minutes. The voice takes about a minute a line with the GPU to itself. A room weighs 2 to 35 MB, and phones load half-size light.
