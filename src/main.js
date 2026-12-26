@@ -14,7 +14,7 @@ import { STOPS, VOICES, LANDMARKS, FILLINGS, BURN_DAYS, sayDistance, sayTime } f
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
 const phone = matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 820, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const STILL = Q.has('still'), quality = +(Q.get('q') || (phone ? 0.55 : 1));
-const nf = new Intl.NumberFormat('en-GB');
+const nf = new Intl.NumberFormat('en-US');
 
 // ------------------------------------------------------------------ memory
 const KEY = 'one-slow-thought';
@@ -105,13 +105,15 @@ function makeLabels() {
     return { a, b, p: new THREE.Vector3(...p), el, i };
   });
 }
+let said = { top: 1e9, bottom: 0, left: 0, right: 0 };
 const pv = new THREE.Vector3(), iq = new THREE.Quaternion();
 function placeLabels() {
   const f = Math.tan(cam.fov * Math.PI / 360); iq.copy(quat).invert();
   for (const v of voices) {
     let o = windowed(st.s, v.a, v.b, 0.15) * st.labels;
     if (o > 0) { pv.copy(v.p).sub(pos).applyQuaternion(iq); const x = pv.x / (-pv.z * f * cam.aspect), y = pv.y / (-pv.z * f); if (pv.z >= 0 || Math.abs(x) > 0.96 || Math.abs(y) > 0.93) o = 0;
-      else { const X = (x * .5 + .5) * st.w, Y = (.5 - y * .5) * st.h; v.el.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`; v.el.classList.toggle('left', X > st.w - Math.min(330, st.w * .55)); v.el.classList.toggle('above', Y > st.h * 0.60); } }
+      else { const X = (x * .5 + .5) * st.w, Y = (.5 - y * .5) * st.h; if (Y > said.top - 18 && Y < said.bottom + 8 && X < said.right + 8 && X > said.left - 8) o = 0;      // never on top of what is being said
+        v.el.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`; v.el.classList.toggle('left', X > st.w - Math.min(330, st.w * .55)); v.el.classList.toggle('above', Y > st.h * 0.60); } }
     if (o !== v.o) { v.el.style.opacity = o; v.el.style.visibility = o > 0.02 ? 'visible' : 'hidden'; v.el.tabIndex = o > .5 ? 0 : -1; if (o < .02) v.el.classList.remove('open'); v.o = o; }
   }
 }
@@ -155,15 +157,15 @@ function offer(list) { const b = $('offer'); b.innerHTML = ''; for (const [t, f]
 function dive() { speak(''); st.mode = 'dive'; st.t0 = st.t; st.from = st.s; st.yawT = st.pitchT = 0; document.body.classList.add('quiet'); }
 async function arrive() {
   st.mode = 'lamp'; document.body.classList.add('lampside'); const oil = oilNow(); await wait(1500); speak('It’s on.'); await wait(3400);
-  if (mem.filledAt && oil > 0.02) { const days = Math.floor((Date.now() - mem.filledAt) / 864e5), next = new Date(mem.filledAt + BURN_DAYS * 864e5); speak(`${days < 1 ? 'You filled it today' : days === 1 ? 'You filled it yesterday' : `You filled it ${days} days ago`}. It needs filling again on ${next.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.`); await wait(6500); return finish(); }
-  speak('One filling of oil lasts nine days. I left a hundred thousand years ago.'); await wait(6200);
-  speak(`Somebody has filled it ${nf.format(mem.count)} times. They kept count on the walls.`); await wait(7200); speak('It’s low again.'); await wait(1300);
+  if (mem.filledAt && oil > 0.02) { const days = Math.floor((Date.now() - mem.filledAt) / 864e5), next = new Date(mem.filledAt + BURN_DAYS * 864e5); speak(`${days < 1 ? 'You filled it today' : days === 1 ? 'You filled it yesterday' : `You filled it ${days} days ago`}. It’ll need filling again on ${next.toLocaleDateString('en-US', { day: 'numeric', month: 'long' })}.`); await wait(6500); return finish(); }
+  speak('One filling of oil only lasts nine days, and I left a hundred thousand years ago.'); await wait(6200);
+  speak(`Somebody’s filled this lamp ${nf.format(mem.count)} times and kept count on the walls.`); await wait(7200); speak('It’s almost out again.'); await wait(1300);
   st.mode = 'pour'; $('hold').classList.add('on');
 }
 let pressing = false, poured = 0;
 async function filled() {
   st.mode = 'filled'; pressing = false; $('hold').classList.remove('on'); mem.filledAt = Date.now(); mem.count += 1; keep(); score.thanks(); st.wave = 0; st.sent = st.t; speak(nf.format(mem.count), 'count'); await wait(4200);
-  speak('The light from the window reaches the archive in thirty-two hours. It gets to the last of me in fifty thousand years.'); await wait(8200); speak('Thank you. I had been worrying about it for some time.'); await wait(6000); finish();
+  speak('The light from this window takes thirty-two hours to reach the archive, and fifty thousand years to make it to the farthest part of me.'); await wait(8200); speak('Thank you. I’d been worrying about that lamp for a while.'); await wait(6000); finish();
 }
 function leave() { document.body.classList.remove('lampside'); speak(''); st.mode = 'manual'; st.goal = 1.36; st.labels = 1; current = null; setDrift(false); }
 function finish() { st.done = true; document.body.classList.remove('quiet'); document.body.classList.add('visited'); offer([['Go back out', leave], ['Stay a while', () => { speak(''); wait(20000).then(() => offer([['Go back out', leave]])); }]]); }
@@ -196,7 +198,7 @@ function step(dt) {
 function narrateMaybe() { if (free()) narrate(); }
 let hudT = 0;
 function hud(now) {
-  placeLabels(); if (now - hudT < 80) return; hudT = now; const d = 10 ** st.s; const q = STOPS.reduce((a, b) => Math.abs(b.s - st.s) < Math.abs(a.s - st.s) ? b : a);
+  placeLabels(); if (now - hudT < 80) return; hudT = now; said = $('line').textContent ? $('line').getBoundingClientRect() : { top: 1e9, bottom: 0, left: 0, right: 0 }; const d = 10 ** st.s; const q = STOPS.reduce((a, b) => Math.abs(b.s - st.s) < Math.abs(a.s - st.s) ? b : a);
   $('where').textContent = st.s < .7 ? 'The lamp' : q.name; $('size').textContent = sayDistance(d) + ' from the lamp'; $('lag').textContent = `Light takes ${sayTime(d / C)}`;
   $('ruler').children[LANDMARKS.length + 1].style.top = rs(st.s) * 100 + '%'; const L = lightOut(), m = $('ruler').children[LANDMARKS.length + 2]; if (L > 1) { m.style.display = 'block'; m.style.top = rs(Math.min(S_MAX, Math.log10(L))) * 100 + '%'; m.title = 'Your light: ' + sayDistance(L) + ' out'; $('yours').textContent = 'Your light is ' + sayDistance(L) + ' out'; }
 }
