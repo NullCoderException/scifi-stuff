@@ -59,6 +59,8 @@ Things that share a layer switch together, so choose layers by story and not by 
 
 `voice/speak.py` reads every line of `src/story.json` with Chatterbox, using a Kokoro British voice as its reference. It records up to five takes of each phrase, has Whisper read them back, and keeps the most faithful. It skips lines whose text has not changed, so edit the story and run it again. `voice/finish.py` levels them, writes the MP3s, and writes the subtitle times.
 
+To record one line again without changing its words, name it: `RETAKE=hall_walk0 HF_HUB_OFFLINE=1 .venv/bin/python3 speak.py bf_emma hall`, then run `finish.py`. `MOOD` in `speak.py` sets how lively each room sounds, and `TEMPO` in `finish.py` sets how fast.
+
 Don't bake and record at the same time. They share the GPU and speech becomes many times slower.
 
 ## Costs
