@@ -1,0 +1,548 @@
+{
+ "rooms": [
+  {
+   "key": "hall",
+   "title": "The boat hall",
+   "surface": "stone",
+   "arrive": "Oh, Hollis, there you are. Just the one arrival today, look, your name's up on the board all by itself. Welcome back to No Trouble At All. Still looking grand, aren't I? Anyway, take that lamp off the bench, will you.",
+   "walks": [
+    {
+     "at": 47,
+     "text": "Well, let's get the boring bit over with while we walk. When we arrived I gave everyone the land down there, where the town is now. Only by law a living mind can take back anything it gives, so it's still mine. Daft rule, as if I'd ever want it."
+    },
+    {
+     "at": 68,
+     "text": "And because of that, nobody in Mooring dares lay a brick. The whole town's knocked together out of planks, and it's a disgrace. Once I'm dead, though, the land's theirs for good so they can build properly. That's the only reason I'm dying. Nothing's wrong with me."
+    },
+    {
+     "at": 92,
+     "text": "I can't switch myself off, and by law whoever does it can't get anything out of it. Everyone else gets to keep their plot of land. Not you, because you gave yours up in that eleven-page letter trying to stop me. Sweet and utterly maddening, Hollis, because now you're the only one allowed."
+    }
+   ],
+   "looks": [
+    {
+     "id": "board",
+     "label": "Departures board",
+     "pos": [
+      0,
+      39.6,
+      9.2
+     ],
+     "range": 26,
+     "text": "Looks bare now, doesn't it, that departures board. In 874 we had four hundred boats a day, and Harbourmaster Oduya read every line aloud. Loved the sound of her own voice, bless her."
+    },
+    {
+     "id": "luggage",
+     "label": "Left luggage",
+     "pos": [
+      -7.8,
+      24,
+      1.3
+     ],
+     "range": 13,
+     "text": "All that unclaimed luggage, sat there thirty-one years. That cello's Abiodun Teale's. Two marks a year for storage, and I don't suppose I'll ever see a penny of it now."
+    },
+    {
+     "id": "bench14",
+     "label": "Bench 14",
+     "pos": [
+      4.9,
+      52.4,
+      0.95
+     ],
+     "range": 9,
+     "text": "That's the bench you ran off from at eleven, remember? Held up a boat of sixty people hunting for your blue coat. Well, I found it after you left. It's waiting up ahead."
+    },
+    {
+     "id": "name",
+     "label": "The name over the gate",
+     "pos": [
+      0,
+      129.6,
+      9.4
+     ],
+     "range": 38,
+     "text": "That bronze name over the gate still gleams, doesn't it? It was the first harbourmaster's joke, because I always said no trouble at all when anyone asked. Everyone just called me the Trouble."
+    }
+   ],
+   "switch": {
+    "pos": [
+     1.95,
+     121,
+     1.12
+    ],
+    "label": "Locking lever",
+    "do": "Throw the lever",
+    "before": "Right, here's the brass lever. Marrow, the electrician, fitted it this spring. Pull it and I won't know where anyone is. Suits me, to be fair. I asked everyone to stay away today, and I'd rather not know if anybody came.",
+    "after": "Hollis? Hang on, where've you gone? I can't find you at all. Ah, there's the lamp, I can feel the heat of it. Don't you dare put that down."
+   }
+  },
+  {
+   "key": "street",
+   "title": "The street",
+   "surface": "stone",
+   "arrive": "Here's Dyer's Row, Hollis. Six hundred and twelve front doors, and you grew up at number sixty-one, the green door one flight up. Your mother painted that door herself, then did the frame without asking. Honestly, the nerve of her.",
+   "walks": [
+    {
+     "at": 52,
+     "text": "I lit every window specially for you, Hollis. The Okafors at fifty-eight and the Brandts at fifty-nine didn't speak from 1049 to 1054, and guess who got stuck carrying their messages across that footbridge."
+    },
+    {
+     "at": 101,
+     "text": "Up on the high bridge, that washing's Mrs Halloran's. She was the last to leave in 1098, and she pegged it out so I'd have something to bring in. Haven't got round to it yet."
+    },
+    {
+     "at": 131,
+     "text": "You're just passing the old barber's. I did ask the whole town to keep away today, mind you. They've never once done as I asked, though I'd like to believe they have this time."
+    }
+   ],
+   "looks": [
+    {
+     "id": "boxes",
+     "label": "Letterboxes",
+     "pos": [
+      -4.9,
+      12.5,
+      1.4
+     ],
+     "range": 9,
+     "text": "Your eleven-page letter's sitting in number sixty-one's letterbox. I've read it more times than I'll admit, Hollis, and you never did spell \"irrevocable\" the same way twice."
+    },
+    {
+     "id": "door61",
+     "label": "Number 61",
+     "pos": [
+      4.95,
+      47.5,
+      4.7
+     ],
+     "range": 9,
+     "text": "See those pencil marks on the door frame? They stop dead when you turned eleven. Your mother always measured you with your shoes on and your sister barefoot. Never could work out which of you she was favouring."
+    },
+    {
+     "id": "gate",
+     "label": "The footbridge gate",
+     "pos": [
+      0,
+      61.4,
+      4.1
+     ],
+     "range": 9,
+     "text": "Mr Brandt put that gate across the footbridge, and Mrs Okafor padlocked it. Neither ever asked me for the key, so I've left them the bridge jointly in my will. Serve them right."
+    },
+    {
+     "id": "barber",
+     "label": "The barber's",
+     "pos": [
+      -4.9,
+      122.5,
+      1.6
+     ],
+     "range": 10,
+     "text": "Idris Vane cut hair in that shop for fifty-one years and never drew breath. Put his price up once by half a mark, and apologised to every single customer. Lovely man, terribly slow."
+    }
+   ],
+   "switch": {
+    "pos": [
+     1.5,
+     143.0,
+     1.2
+    ],
+    "label": "Kitchen light switch",
+    "do": "Press the switch",
+    "before": "This light switch is from your mother's kitchen, and it takes everybody's names from me. Marrow wanted something proper, only I wanted one you'd know how to use. Go on, Hollis.",
+    "after": "There go the windows. Come along then, oh, what is it, I had your name a minute ago. Never mind, I know who you are. Just bring the lamp."
+   }
+  },
+  {
+   "key": "orchard",
+   "title": "The orchard",
+   "surface": "flags",
+   "arrive": "Mind your footing on the leaves. I turned the heating off, so they're all coming down at once. Look at those pear trees, though. Four hundred years I spent breeding them myself, and they're the best thing I ever did.",
+   "walks": [
+    {
+     "at": 36,
+     "text": "Funny thing, I can't get at anybody's name now. The man who kept these trees for forty years, tall chap with a ladder, hopeless with plums. I can picture him plain as day, and his name's just gone."
+    },
+    {
+     "at": 68,
+     "text": "Don't bother with the apples, I can't be doing with them. The town's planted nine thousand apple trees and not a single pear. No taste at all, so I've left my pear trees to the school."
+    },
+    {
+     "at": 88,
+     "text": "That electrician's sent me two bills for forty-four marks, for fitting six switches when he says one would've done. I mean to pay him, too. Only he calls me \"client\" on the bill. Client, honestly."
+    }
+   ],
+   "looks": [
+    {
+     "id": "ladder",
+     "label": "Ladder",
+     "pos": [
+      -3.0,
+      28.9,
+      2.5
+     ],
+     "range": 9,
+     "text": "That's the tree-keeper's ladder, with his bag of pears still hanging on it. Thirty years old, those pears. He rushed off to a granddaughter's wedding and meant to come back. Don't eat them."
+    },
+    {
+     "id": "pane",
+     "label": "Green light on the path",
+     "pos": [
+      0.25,
+      51,
+      0.05
+     ],
+     "range": 9,
+     "text": "That green light on the path is from one green roof pane. Some boy broke it with a ball in 990, helped me mend it, then came back at sixty bragging to his grandchildren."
+    },
+    {
+     "id": "annick",
+     "label": "Bench",
+     "pos": [
+      -2.4,
+      61.4,
+      0.8
+     ],
+     "range": 7,
+     "text": "I can read the brass plate on that bench, only the name means nothing to me. I remember her, though. Yellow cardigan, pinched my pears most afternoons, and I always let her."
+    },
+    {
+     "id": "table",
+     "label": "Grading table",
+     "pos": [
+      2.9,
+      105.5,
+      0.95
+     ],
+     "range": 5,
+     "text": "That long table's where I graded every piece of fruit. Best for eating, seconds for jam. The jam-makers thought I was far too strict, which just shows what they knew."
+    },
+    {
+     "id": "pear",
+     "label": "Pear",
+     "pos": [
+      -1.72,
+      104.4,
+      1.36
+     ],
+     "range": 4,
+     "take": "pear",
+     "text": ""
+    }
+   ],
+   "switch": {
+    "pos": [
+     3.49,
+     106.4,
+     1.46
+    ],
+    "label": "Knife switch",
+    "do": "Pull the switch",
+    "before": "This switch takes my likes and dislikes. I'll know a pear from an apple, and not care which. Take a pear off the low branch by the door, while I'm still proud of it.",
+    "after": "All the lights are out. Those are pear trees, and the ones opposite are apple trees. Both are deciduous, of course. Anyway, the next door's just ahead."
+   }
+  },
+  {
+   "key": "cistern",
+   "title": "The cistern",
+   "surface": "wet",
+   "arrive": "Do keep to the middle of the causeway, because there's no rail and it's only two metres wide. There are nine hundred columns in here, fourteen metres high, and the water's at four degrees.",
+   "walks": [
+    {
+     "at": 30,
+     "text": "In 874 we had four hundred and one thousand, two hundred and six people aboard, at ninety litres each a day. I've got the figure for every day since then. It's been nought since 1098, though I still write it down every morning."
+    },
+    {
+     "at": 60,
+     "text": "A man lived down here in a rowing boat for two years. I asked him to leave four times, as it's a cistern, not accommodation. Still, he paid for his water, so I've left him the boat."
+    },
+    {
+     "at": 100,
+     "text": "I can only follow your lamp down here. It's a hundred metres along, moving at about a metre a second. It stopped for six seconds a while back, and I really don't know why."
+    }
+   ],
+   "looks": [
+    {
+     "id": "boat",
+     "label": "Rowing boat",
+     "pos": [
+      -1.8,
+      20,
+      -0.15
+     ],
+     "range": 7,
+     "text": "That rowing boat's kettle holds a litre, and its owner boiled it five times a day. We had quite a discussion about whether tea counts as drinking water. It was never settled."
+    },
+    {
+     "id": "gauge",
+     "label": "Depth gauge",
+     "pos": [
+      1.95,
+      52.5,
+      1.2
+     ],
+     "range": 7,
+     "text": "The gauge says the water's at six point two metres. The highest was nine point one, in 874. The lowest was three, in 412, when a main burst and forty people carried water in pans for twelve days."
+    },
+    {
+     "id": "fish",
+     "label": "Fish",
+     "pos": [
+      1.25,
+      77.5,
+      -5.4
+     ],
+     "range": 11,
+     "text": "Down by the underwater lamps, those are fish. Nobody ever brought fish aboard, as far as my records show, yet I counted three hundred and forty this morning. They do gather round the light."
+    },
+    {
+     "id": "tally",
+     "label": "Chalk tally",
+     "pos": [
+      -1.97,
+      92.5,
+      1.5
+     ],
+     "range": 6,
+     "text": "Those chalk marks are swimming lengths, 2,140 of them. Somebody came down here to swim before work and chalked each one up. Swimming isn't allowed."
+    }
+   ],
+   "switch": {
+    "pos": [
+     0.62,
+     119.3,
+     1.05
+    ],
+    "label": "Stopcock",
+    "do": "Turn the wheel",
+    "before": "This wheel takes my numbers. Four full turns to the right. I've got eleven hundred years of figures, and I checked the lot twice this morning. They balance.",
+    "after": "The lamps under the water are out. There are, let me see, a good few columns, and it's a long way to the other side, I think."
+   }
+  },
+  {
+   "key": "stacks",
+   "title": "The stacks",
+   "surface": "wood",
+   "arrive": "This is where I keep my memories, a memory in every lit box along the walls. You're on a bridge across the shaft now. There's a rail along the edge, because somebody fell over a long while back.",
+   "walks": [
+    {
+     "at": 4.5,
+     "text": "That lit box beside your lamp is a wedding out on the street. The sprinklers went off by mistake, and the bride just kept dancing in the wet."
+    },
+    {
+     "at": 9,
+     "text": "Lower down are the oldest. There's a woman who taught me a card game and never won a hand again. And there's a cold spell, when everybody slept in the boat hall together."
+    },
+    {
+     "at": 12.6,
+     "text": "The town's got all the official records. What I've kept is the little things people did when they thought nobody was looking."
+    }
+   ],
+   "looks": [
+    {
+     "id": "coatcell",
+     "label": "COAT, BLUE",
+     "pos": [
+      -0.86,
+      6,
+      0.84
+     ],
+     "range": 4,
+     "text": "That box labelled \"Coat, blue\" is you. You held up a whole boat while you looked for that coat. I found it afterwards, and I've put it where you'll come across it soon."
+    },
+    {
+     "id": "dark",
+     "label": "Dark cell",
+     "pos": [
+      0.86,
+      12,
+      0.84
+     ],
+     "range": 4,
+     "text": "Over there, a box has gone dark all by itself. I can't quite fetch what was in it now. There was a dog in there, I think."
+    },
+    {
+     "id": "newest",
+     "label": "ELECTRICIAN, SPRING",
+     "pos": [
+      -0.86,
+      14.72,
+      0.84
+     ],
+     "range": 4,
+     "text": "That box labelled \"Electrician, spring\" is the newest. He's standing on this bridge, saying over and over that these switches aren't on the drawings. He's got a pencil behind his ear and another in his hand."
+    },
+    {
+     "id": "shaft",
+     "label": "Down the shaft",
+     "pos": [
+      7,
+      21,
+      -13
+     ],
+     "range": 24,
+     "text": "Way down at the bottom of the shaft are the memories from before anybody came aboard. I was all by myself for a little while back then. Very quiet, it was."
+    }
+   ],
+   "switch": {
+    "pos": [
+     0.42,
+     17,
+     1.57
+    ],
+    "label": "Pull chain",
+    "do": "Pull the chain",
+    "before": "This chain takes my memory. After you pull it I won't know you, I'll only know that somebody's here with a lamp. Please don't let it go out. Anyway, the bridge is through there.",
+    "after": "Goodness, it's all gone dark. Excuse me, I didn't realise I had a visitor. Do come through, and bring your lamp."
+   }
+  },
+  {
+   "key": "bridge",
+   "title": "The bridge",
+   "surface": "wood",
+   "arrive": "Oh, hello there, do come in. Take the chair if you want a seat. And that big wall of glass ahead of you is the window, looking straight out at the planet. Make yourself at home, won't you.",
+   "walks": [
+    {
+     "at": 5,
+     "text": "As far as I can tell, I'm a ship. A very large ship, too, though it looks like I'm completely empty at the moment, apart from yourself."
+    },
+    {
+     "at": 9.4,
+     "text": "I'm awfully sorry, I can't think why you're here, and I do feel embarrassed about it. You don't talk, either, do you? That's quite all right, really."
+    }
+   ],
+   "looks": [
+    {
+     "id": "chair",
+     "label": "Chair",
+     "pos": [
+      0,
+      6.6,
+      0.9
+     ],
+     "range": 5,
+     "text": "Careful of the arm on that chair. Somebody's mended it with tape, rather badly, by the look of it."
+    },
+    {
+     "id": "log",
+     "label": "Logbook",
+     "pos": [
+      1.5,
+      11.75,
+      1.0
+     ],
+     "range": 4,
+     "text": "That open logbook finishes with \"All ashore\" at the bottom. It's in my own handwriting, too, though I couldn't tell you why I put that."
+    },
+    {
+     "id": "window",
+     "label": "Window",
+     "pos": [
+      -1.2,
+      12.6,
+      1.7
+     ],
+     "range": 5,
+     "text": "I can feel your lamp's stopped right by the window. Are you looking out? I don't suppose it's boats you're watching out there, is it?"
+    },
+    {
+     "id": "plate",
+     "label": "Brass plate",
+     "pos": [
+      5,
+      0.05,
+      1.55
+     ],
+     "range": 5,
+     "text": "I'm told the words on that brass plate are my name, though I can't make any sense of them. They don't sound like a name at all."
+    }
+   ],
+   "switch": {
+    "pos": [
+     1.06,
+     7.27,
+     1.42
+    ],
+    "label": "Engine telegraph",
+    "do": "Push the handle over",
+    "before": "Ah, your lamp's right by that brass handle on the dial. Well, if that's what you came for, go ahead and push it over. Please, don't mind me.",
+    "after": "Oh, it's gone dark. Never mind, I'm a quiet sort of house. Can I get you something to eat? There should be pears somewhere."
+   }
+  },
+  {
+   "key": "cupboard",
+   "title": "A cupboard",
+   "surface": "hard",
+   "arrive": "Good heavens, I've shown you into a cupboard. I'm truly mortified. What sort of house puts a guest in a store cupboard? I can only apologise.",
+   "walks": [
+    {
+     "at": 3.9,
+     "text": "There's a child's coat on that hook. I've no idea whose it is, I'm afraid, though you're welcome to it if you're cold."
+    }
+   ],
+   "looks": [
+    {
+     "id": "coat",
+     "label": "Coat",
+     "pos": [
+      0.88,
+      0.78,
+      1.2
+     ],
+     "range": 2.2,
+     "take": "coat",
+     "text": "The label on that blue coat asks for it to be kept until somebody comes for it. Somebody's kept it a long time. I think you'd better take it."
+    },
+    {
+     "id": "docket",
+     "label": "Docket",
+     "pos": [
+      -0.98,
+      0.82,
+      1.44
+     ],
+     "range": 2.2,
+     "paper": true,
+     "text": "There's a piece of paper pinned up there. I can't read it from here. A bill, I suppose, and if it's mine I really ought to pay it."
+    },
+    {
+     "id": "mop",
+     "label": "Mop and bucket",
+     "pos": [
+      0.62,
+      1.28,
+      0.7
+     ],
+     "range": 2.2,
+     "take": "mop",
+     "text": "Somebody's left the mop standing in that bucket, and it ruins the head leaving it wet. Would you be a dear and lift it out for me?"
+    },
+    {
+     "id": "shelf",
+     "label": "Lamp shelf",
+     "pos": [
+      0.234,
+      1.46,
+      1.75
+     ],
+     "range": 2.2,
+     "text": "That shelf is full of lamps, with a gap where yours must've come from. Do keep your lamp, because it'll be dark on your way out."
+    }
+   ],
+   "switch": {
+    "pos": [
+     -0.38,
+     1.42,
+     1.16
+    ],
+    "label": "Main isolator",
+    "do": "Turn the red handle",
+    "before": "There's a red handle right beside your lamp, and I think it must be mine. Do go ahead, then. It's no trouble at all.",
+    "after": ""
+   }
+  }
+ ],
+ "docket": "R. MARROW, ELECTRICAL, QUAY ST, MOORING.\nJOB 2207. CLIENT: THE SHIP.\n\nFITTED SIX SWITCHES: BOAT HALL, DYER'S ROW, ORCHARD, CISTERN, STACKS, BRIDGE. NONE ON THE DRAWINGS.\n\nTOLD HER THE ONE IN THIS CUPBOARD DOES THE WHOLE JOB IN FOUR MINUTES, NO WALKING. SHE SAID THAT WAS TOO MUCH TO ASK OF ANYBODY, TO SWITCH OFF SOMEONE THEY KNOW. WANTED IT DONE A BIT AT A TIME, SO BY THE TIME THEY GET HERE THERE'S HARDLY ANY OF HER LEFT TO SWITCH OFF.\n\nTOLD HER THAT ISN'T WHAT SWITCHES ARE FOR.\n\n44 MARKS. SECOND NOTICE.",
+ "end": "The following spring, the town of Mooring paid R. Marrow's 44 marks with the first money from its new stone quarry. The receipt is made out to \"client\"."
+}
