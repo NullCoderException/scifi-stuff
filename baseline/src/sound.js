@@ -3,7 +3,7 @@ const S = (a, b) => a + Math.random() * (b - a);
 export class Sound {
   constructor() { this.on = false; this.mode = 'none'; }
   start() {
-    if (this.c) { this.c.resume(); return; } const c = this.c = new (window.AudioContext || window.webkitAudioContext)(); this.on = true; this.out = c.createGain(); this.out.gain.value = 1.6; const lim = c.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 6; this.out.connect(lim).connect(c.destination);
+    if (this.c) { this.c.resume(); return; } const c = this.c = new (window.AudioContext || window.webkitAudioContext)(); this.on = true; this.out = c.createGain(); this.out.gain.value = 2.2; const lim = c.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 6; this.out.connect(lim).connect(c.destination);
     const len = 3.6 * c.sampleRate, ir = c.createBuffer(2, len, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let y = 0; for (let i = 0; i < len; i++) { const t = i / len; y += ((Math.random() * 2 - 1) - y) * (.75 - .6 * t); d[i] = y * Math.pow(1 - t, 3.2); } } this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = .55; this.rev.connect(rg).connect(this.out);
     const n = c.createBuffer(1, 4 * c.sampleRate, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.noise = n;
     // the room: murmur is several voices' worth of filtered noise, each talking in its own rhythm
@@ -13,7 +13,7 @@ export class Sound {
     this.next = c.currentTime + .4; this.beat = 0; setInterval(() => this.play(), 120);
   }
   loop(rate) { const s = this.c.createBufferSource(); s.buffer = this.noise; s.loop = true; s.playbackRate.value = rate; s.start(0, Math.random() * 3); return s; }
-  mute(m) { if (this.c) this.out.gain.setTargetAtTime(m ? 0 : 1.6, this.c.currentTime, .1); }
+  mute(m) { if (this.c) this.out.gain.setTargetAtTime(m ? 0 : 2.2, this.c.currentTime, .1); }
   to(g, v, s = 1.2) { if (this.c) this[g].gain.setTargetAtTime(v, this.c.currentTime, s); }
   scene(o) { this.mode = o.music || 'none'; this.to('murmur', o.murmur || 0); this.to('wind', o.wind || 0); this.to('storm', o.storm || 0); }
   env(g, t, a, v, d) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }

@@ -44,7 +44,9 @@ const looksOf = (s, at) => s.looks.map(k => ({ ...k, at: at[k.id] }));
 
 // ---------------------------------------------------------------- loading
 let parts = 0, total = 1; const tick = () => { parts++; };
-async function room(n) { return rooms[n] ??= await (loading[n] ??= Room.load(n, 'assets/', R, shared, { small, tick }).then(async r => { r.scene.matrixWorldAutoUpdate = true; r.k[0] = r.k[1] = 0; r.want = [0, 0]; r.box = new THREE.Box3(); r.scene.traverse(o => { if (o.geometry?.boundingBox && !o.parent?.name) r.box.union(o.geometry.boundingBox); }); await dress[n]?.(r); rooms[n] = r; return r; })); }
+/** let a frame go by, so that big uploads never land together */
+const breathe = () => new Promise(f => TEST || document.hidden ? setTimeout(f) : requestAnimationFrame(() => setTimeout(f)));
+async function room(n) { return rooms[n] ??= await (loading[n] ??= Room.load(n, 'assets/', R, shared, { small, tick }).then(async r => { r.scene.matrixWorldAutoUpdate = true; r.k[0] = r.k[1] = 0; r.want = [0, 0]; r.box = new THREE.Box3(); r.scene.traverse(o => { if (o.geometry?.boundingBox && !o.parent?.name) r.box.union(o.geometry.boundingBox); }); await dress[n]?.(r); for (const t of Object.values(r.textures)) { R.initTexture(t); await breathe(); } rooms[n] = r; return r; })); }
 /** how lit a room is: one number for each of its layers */
 const light = (n, a, b, now_) => { const r = rooms[n]; if (!r) return; r.want = [a, b]; if (now_) { r.k[0] = a; r.k[1] = b; } };
 const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
@@ -134,10 +136,12 @@ const box = new THREE.Box3(), fr = new THREE.Frustum(), pm = new THREE.Matrix4()
 function draw(dt, snap) {
   R.info.reset(); shared.uLampP.value.copy(LAMP.p); shared.uShadowOn.value = LAMP.on > 0 && LAMP.room ? 1 : 0; pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); fr.setFromProjectionMatrix(pm);
   if (shared.uShadowOn.value) { shared.uLampC.value.set(0, 0, 0); shadow.render(R, LAMP.room.scene, LAMP.p); }
-  R.setRenderTarget(post.main); R.setClearColor(0, 1); R.clear(); R.autoClear = false; if (skyScene && view.aim.y + view.h > 70) R.render(skyScene, cam);
+  R.setRenderTarget(post.main); R.setClearColor(0, 1);
+  R.state.buffers.stencil.setClear(cam.position.z < Math.max(cam.near * 1.5, .3) ? 1 : 0); R.clear();       // from inside the hill there is no hole to look through, so everything shows
+  R.autoClear = false; if (skyScene && view.aim.y + view.h > 70) R.render(skyScene, cam);
   if (cut) R.render(cut.group.holes, cam);
   for (const n in rooms) { const r = rooms[n]; if (!r.want || !fr.intersectsBox(r.box)) continue; shared.uLampC.value.copy(LAMP.c).multiplyScalar(r === LAMP.room ? LAMP.on : 0); r.scene.visible = true; R.render(r.scene, cam); } if (cutScene) { cut.group.lid.visible = view.aim.y > 94 && view.w < 60; for (const n in cut.group.blind) cut.group.blind[n].visible = !rooms[n]?.want; R.render(cutScene, cam); } R.autoClear = true;
-  const E = stop === 'gallery' && cur().wide ? [.62, .22] : EXPO[stop] || [1, .30]; const u = post.mOut.uniforms; u.uExp.value.set(E[0] * (body.classList.contains('title') ? 1.1 : 1), E[1], -1.4, 1.5); u.uGrain.value = .7; u.uSat.value = stop === 'garden' ? 1.3 : 1.12; if (!small) post.focus(cam, view.d, view.w < 14 ? .9 : view.w < 40 ? .7 : .55); post.run(cam, dt, now, { snap }); drawPins();
+  const E = stop === 'gallery' && cur().wide ? [.62, .22] : EXPO[stop] || [1, .30]; const u = post.mOut.uniforms; u.uExp.value.set(E[0] * (body.classList.contains('title') ? 1.1 : 1), E[1], -1.4, 1.5); u.uGrain.value = .7; u.uSat.value = stop === 'garden' ? 1.3 : 1.12; if (!small && view.w < 110) post.focus(cam, view.d, view.w < 14 ? .9 : view.w < 40 ? .7 : .55); post.run(cam, dt, now, { snap }); drawPins();
 }
 let skyScene, cutScene, last = 0, slow = 0; function frame(t) { requestAnimationFrame(frame); const dt = Math.min(.05, (t - last) / 1000 || .016); if (!small && last && t - last > 30) { if (++slow > 90 && quality > .8) { quality *= .85; slow = 0; size(); } } else slow = Math.max(0, slow - .5); last = t; step(dt); draw(dt); }
 
