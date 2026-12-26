@@ -47,14 +47,23 @@ def above(name, P):
     """the stair's rough roof comes up through the snow at the top: leave those triangles out"""
     if name != 'stairs': return np.zeros(len(P), bool)
     from layout import ground; return P[..., 2].max(1) > np.vectorize(ground)(P[..., 0].mean(1)) - .15
+def even(name, Z):
+    """the hall's glazing bars are long thin boxes lit only at their corners, which comes out in patches: give them one light"""
+    if name != 'hall': return Z
+    Z = dict(Z); p = Z['V_co']; r = np.hypot(p[:, 0], p[:, 1] - 46.0); z = p[:, 2]
+    near = (p[:, 1] > 46.0) & (r > 33.6) & (z > 4.5) & (z < 19) & (Z['V_mid'] == mat('brass')) & (r < 36.5)
+    for L in ('day', 'glow'): c = Z['V_L' + L]; c[near] = np.percentile(c[near], 35, axis=0)
+    Z['V_mid'] = Z['V_mid'].copy(); Z['V_mid'][near] = mat('plaster'); Z['V_tint'] = Z['V_tint'].copy(); Z['V_tint'][near] = (.16, .13, .10)       # painted, not brass: metal mirrors the next window along
+    print('  glazing bars', near.sum()); return Z
+def mat(n): return next(i for i, m in enumerate(json.load(open(f'{HERE}/materials.json'))) if m['name'] == n)
 def geometry(Z, room, out, cell):
-    B, meshes = Bytes(), {}; keys = sorted({k.split('_')[0] for k in Z.files}); lo = np.min([Z[k + '_co'].min(0) for k in keys], 0); q = 1 / 2048
-    vs = {L: float(np.percentile(Z[f'V_L{L}'].max(1), 99.9)) + 1e-6 for L in room['layers'] if f'V_L{L}' in Z.files}
+    B, meshes = Bytes(), {}; keys = sorted({k.split('_')[0] for k in list(Z)}); lo = np.min([Z[k + '_co'].min(0) for k in keys], 0); q = 1 / 2048
+    vs = {L: float(np.percentile(Z[f'V_L{L}'].max(1), 99.9)) + 1e-6 for L in room['layers'] if f'V_L{L}' in list(Z)}
     for k in keys:
         co = Z[k + '_co']; pos = np.round((co - lo) / q).astype(np.int64); cols = [pos, oct_(Z[k + '_nr']), np.round(Z[k + '_uv'] * 1024).astype(np.int64), Z[k + '_mid'][:, None].astype(np.int64), np.round(np.clip(Z[k + '_tint'], 0, 1) ** (1 / 2.2) * 255).astype(np.int64)]
-        if k + '_uv1' in Z.files: cols.append(np.round(np.clip(Z[k + '_uv1'], 0, 1) * 65535).astype(np.int64))
+        if k + '_uv1' in list(Z): cols.append(np.round(np.clip(Z[k + '_uv1'], 0, 1) * 65535).astype(np.int64))
         for L in room['layers']:
-            if f'{k}_L{L}' in Z.files: cols.append(np.round(np.clip(np.log2(np.maximum(Z[f'{k}_L{L}'] / vs[L], 1e-9)) / STOPS + 1, 0, 1) * 255).astype(np.int64))
+            if f'{k}_L{L}' in list(Z): cols.append(np.round(np.clip(np.log2(np.maximum(Z[f'{k}_L{L}'] / vs[L], 1e-9)) / STOPS + 1, 0, 1) * 255).astype(np.int64))
         A = np.concatenate(cols, 1); tri = Z[k + '_tri'].reshape(-1, 3); P = co[tri]; ok = (np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1) > 1e-9) & ~above(room['name'], P); tri, P = tri[ok], P[ok]
         c = np.floor(P.mean(1) / cell).astype(np.int64); c -= c.min(0); key = (c[:, 0] * 4096 + c[:, 1]) * 4096 + c[:, 2]; o = np.argsort(key, kind='stable'); tri, key = tri[o], key[o]
         h = A[tri.ravel()]; u, first, inv = np.unique(np.ascontiguousarray(h).view([('', h.dtype)] * h.shape[1]).ravel(), return_index=True, return_inverse=True); rank = np.argsort(np.argsort(first)); idx = rank[inv.ravel()]; V = h[np.sort(first)]
@@ -64,15 +73,15 @@ def geometry(Z, room, out, cell):
         n = 0
         def put(name, w, width, delta=True): nonlocal n; B.add(f'{k}.{name}', V[:, n:n + w], width, delta); n += w
         put('pos', 3, 3); put('nor', 2, 1); put('uv', 2, 3); put('mat', 1, 1); put('tint', 3, 1)
-        if k + '_uv1' in Z.files: put('uv1', 2, 3)
-        ls = [L for L in room['layers'] if f'{k}_L{L}' in Z.files]
+        if k + '_uv1' in list(Z): put('uv1', 2, 3)
+        ls = [L for L in room['layers'] if f'{k}_L{L}' in list(Z)]
         for L in ls: put('lit_' + L, 3, 1)
         B.add(f'{k}.idx', idx[:, None], 3); meshes[k] = dict(chunks=ch, lit=ls, verts=len(V), tris=len(tri))
     size = B.save(f'{out}/geo.png'); print('  geometry', {k: (m['verts'], m['tris'], len(m['chunks'])) for k, m in meshes.items()}, f'{size / 1e6:.1f} MB'); return dict(meshes=meshes, buffers=B.dir, origin=[float(x) for x in lo], step=q, vscale=vs)
 def main(name):
-    src, out = f'{HERE}/work/{name}', f'{HERE}/../assets/{name}'; os.makedirs(out, exist_ok=True); [os.remove(f) for f in glob.glob(out + '/*')]; room = json.load(open(f'{src}/room.json')); Z = np.load(f'{src}/geo.npz'); dn = Oidn()
+    src, out = f'{HERE}/work/{name}', f'{HERE}/../assets/{name}'; os.makedirs(out, exist_ok=True); [os.remove(f) for f in glob.glob(out + '/*')]; room = json.load(open(f'{src}/room.json')); Z = np.load(f'{src}/geo.npz'); Z = even(name, Z); dn = Oidn()
     room.update(geometry(Z, room, out, room['meta'].get('cell', 14))); room['maps'], room['panos'], room['stops'] = {}, [], STOPS
-    for k in sorted(k for k in {k.split('_')[0] for k in Z.files} if k not in 'EV' and k[0] != 'P'):
+    for k in sorted(k for k in {k.split('_')[0] for k in list(Z)} if k not in 'EV' and k[0] != 'P'):
         for L in room['layers']:
             a = np.load(f'{src}/lm_{k}_{L}.npy').astype(np.float32); m = a[..., 3] > .5; c = np.nan_to_num(a[..., :3]).clip(0, 1e4); c = spread(c, m); c = spread(dn(c), m); room['maps'][f'{k}_{L}'] = encode(c, f'{out}/{k}_{L}.webp', 90); print('  map', k, L, room['maps'][f'{k}_{L}'], f"{os.path.getsize(f'{out}/{k}_{L}.webp') / 1e6:.1f} MB", flush=True)
     for i, p in enumerate(room['probes']):
