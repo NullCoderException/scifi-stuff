@@ -1,6 +1,6 @@
 {
  "title": "The Last Baseline",
- "intro": "The last human being nobody ever improved lives in a museum. The visitors are very fond of her.",
+ "intro": "There's only one ordinary human being left, and she lives in a museum. The visitors are very fond of her.",
  "start": "Open the museum",
  "stops": [
   {
@@ -95,7 +95,7 @@
     {
      "id": "glove",
      "title": "Yellow glove",
-     "text": "She dropped this glove on the stairs last winter, and it's the exact one she's looking for. She's walked past it twice already, and keeping quiet is taking everything we've got."
+     "text": "She dropped this glove on the stairs last winter, and it's the one she's looking for now. She's walked past it twice, and it is very hard not to say anything."
     },
     {
      "id": "tooth",
@@ -347,7 +347,7 @@
    "board": "The Baseline is 74. Her left knee is acting up again, and there are 230 stairs.",
    "label": {
     "title": "Stairs",
-    "text": "These stairs go up to a house with a lamp in the window. It needs oil every nine days. The first Baseline promised the neighbor she'd do it, and every Baseline since has kept that promise. That's the real job. We only built the museum to keep them warm."
+    "text": "These stairs go up to a house with a lamp in the window. It needs oil every nine days. The first Baseline promised the neighbor she'd do it, and they've all kept that promise. That's the real job. We only built the museum to keep them warm."
    },
    "pencil": [
     {
@@ -378,7 +378,7 @@
   {
    "key": "house",
    "time": "Seven o'clock",
-   "board": "The Baseline is 22. This is their first trip up here alone.",
+   "board": "The new Baseline is 22. This is their first trip up here alone.",
    "label": {
     "title": "Lamp",
     "text": "This lamp isn't part of our collection. It belongs to a neighbor, who is away."
@@ -395,7 +395,7 @@
     "words": "who is away",
     "action": "Cross it out"
    },
-   "last": "There were two Baselines at breakfast this morning. They both jumped when the toast popped up.",
+   "last": "There were two Baselines at breakfast this morning, the old one and the new one. They both jumped when the toast popped up.",
    "end": "The end"
   }
  ],
