@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { load } from './load.js';
-import { LETTERS, LOG, WAIT, LAST, SUNDAYS, ROOMS } from './story.js';
-import { GAP, NOTICE, LATE, landsOn } from './physics.js';
+import { LETTERS, LOG, WAIT, LAST, SUNDAYS, ROOMS, NOTES } from './story.js';
+import { GAP, NOTICE, LATE, SUNDAYS_LEFT, landsOn } from './physics.js';
 import { Cabin } from './cabin.js';
 import { Sheet } from './sheet.js';
 import { buildFarrow, history, weather, DECK } from './farrow.js';
@@ -12,7 +12,7 @@ import { Score } from './audio.js';
 
 const $ = id => document.getElementById(id), body = document.body, Q = new URLSearchParams(location.search), STILL = Q.has('still');
 const phone = matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 820, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, nf = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
 /** The running order. A letter is read in a room; between his letters and her answers, Farrow gets older. */
 const STEPS = [
@@ -27,9 +27,10 @@ const STEPS = [
   { letter: 'ines3', room: 'ines2', tunes: [{ who: 'dov', rate: 1 / 3, drop: 1, gain: .11 }, { who: 'ines', gain: .055 }] },
   { letter: 'dov4', room: 'dov3', tunes: [{ who: 'ines', rate: 1 / 3, drop: 1, gain: .085 }, { who: 'dov', rate: .82 }] },
   { lapse: 3, day: [.055, .47], name: 'Farrow, to year 40,000' },
+  { letter: 'ines4', platform: true, tunes: [{ who: 'ines', gain: .055 }] },
   { storm: true, name: 'Sixty-six years of Sundays' },
-  { letter: 'ines4', room: 'dov4', tunes: [{ who: 'ines', gain: .06 }] },
-  { arrive: true, name: 'The half past four' },
+  { door: true, room: 'dov4', name: 'Dov, half an hour from Farrow', tunes: [{ who: 'ines', gain: .06 }] },
+  { arrive: true, name: 'The four thirty' },
 ];
 const SPLIT = [0, 301, 3007, 27365, 40000];
 const st = { step: -1, t: 0, mode: 'cabin', since: 0, lift: 0, liftT: 0, send: -1, push: 0, white: 0, black: 0, blackT: 1, soft: 0, softT: 0, look: false, year: 0, day: .3, lapse: 0, mail: -1, yaw: 0, pitch: 0, yawT: 0, pitchT: 0, cam: null, lean: [0, 0], leanT: [0, 0], flash: new THREE.Vector3(1, .62, .28), seen: 0, busy: false, note: 0, clock: 0, ice: 0 };
@@ -42,7 +43,7 @@ post = new Post(renderer, phone ? 2 : 4); cabin = new Cabin(renderer, !phone && 
 function resize() {
   W = innerWidth; H = innerHeight; const dpr = Math.min(devicePixelRatio || 1, phone ? 1.75 : 2) * scale; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); const w = Math.round(W * dpr), h = Math.round(H * dpr); post.size(w, h); farrow?.size(w, h); hand.aspect = cam.aspect = W / H; hand.fov = cam.fov = W / H < .8 ? 66 : 52; cam.updateProjectionMatrix(); hand.updateProjectionMatrix();
 }
-const refit = () => { resize(); if (sheet.letter && st.mode === 'cabin') { const i = sheet.i; sheet.open(sheet.letter, W, H); if (i) sheet.show(Math.min(i, sheet.pages.length - 1)); sheet.finish(); buttons(); } else if (sheet.letter && st.mode === 'farrow') sheet.openNote(sheet.letter, W, H); };
+const refit = () => { resize(); if (sheet.letter && (st.mode === 'cabin' || st.paper)) { const i = sheet.i; sheet.open(sheet.letter, W, H); if (i) sheet.show(Math.min(i, sheet.pages.length - 1)); sheet.finish(); buttons(); } else if (sheet.letter && st.mode === 'farrow') sheet.openNote(sheet.letter, W, H); };
 
 // ------------------------------------------------------------------ building the outdoors, while somebody reads
 async function goOutside() {
@@ -81,8 +82,8 @@ function tick(dt) {
   st.t += dt; st.since += dt; const k = 1 - Math.exp(-dt * 3.2); st.lift += clamp(st.liftT - st.lift, -dt * 1.9, dt * 1.25); st.soft += (st.softT - st.soft) * k; st.black += clamp(st.blackT - st.black, -dt * .9, dt * 1.6);
   if (sheet.letter && sheet.written < 1 && st.lift > .7) sheet.written = Math.min(1, sheet.written + dt / sheet.time);
   for (const w of [...waits]) { if (w.no !== stepNo) { waits.delete(w); w.stop(GONE); continue; } w.t += dt; w.each?.(clamp(w.t / w.s), dt); if (w.t >= w.s) { waits.delete(w); w.ok(); } }
-  if (st.mode === 'cabin') sheet.place(st.t, st.lift, Math.max(0, st.send), st.lean); else if (st.note > 0) { const n = F.uNight.value; sheet.u.uLight.value.set(lerp(.80, .20, n), lerp(.74, .155, n), lerp(.64, .105, n)); sheet.placeNote(st.t, st.note); }
-  const out = st.mode === 'farrow'; score.update({ air: out ? .15 : 1, sea: out ? 1 - st.ice * .8 : 0, rush: out ? st.lapse : 0, paper: st.mode === 'cabin' && st.lift > .7 && sheet.written < 1 && !st.look ? 1 : 0 }); if (st.clock) { const left = Math.max(0, st.clock - st.since); $('clock').textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`; if (!left) { st.clock = 0; press?.(); } }
+  if (st.mode === 'cabin' || st.paper) sheet.place(st.t, st.lift, Math.max(0, st.send), st.lean); else if (st.note > 0) { const n = F.uNight.value; sheet.u.uLight.value.set(lerp(.80, .20, n), lerp(.74, .155, n), lerp(.64, .105, n)); sheet.placeNote(st.t, st.note); }
+  const out = st.mode === 'farrow'; score.update({ air: out ? .15 : 1, sea: out ? 1 - st.ice * .8 : 0, rush: out ? st.lapse : 0, paper: (st.mode === 'cabin' || st.paper) && st.lift > .7 && sheet.written < 1 && !st.look ? 1 : 0 }); if (st.clock) { const left = Math.max(0, st.clock - st.since); $('clock').textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`; if (!left) { st.clock = 0; press?.(); } }
 }
 
 // ------------------------------------------------------------------ things to look at
@@ -92,7 +93,7 @@ function putThings(room) {
 }
 function moveThings() { const on = st.mode === 'cabin' && st.look && st.lift < .15; $('things').classList.toggle('off', !on); if (!on) return; for (const { d, at } of things) { const p = cabin.project(at, W, H), ok = p && p[0] > 8 && p[0] < W - 8 && p[1] > 8 && p[1] < H - 8; d.style.visibility = ok ? 'visible' : 'hidden'; if (ok) { d.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`; d.classList.toggle('left', p[0] > W - 290); d.style.setProperty('--x', `${p[0].toFixed(1)}px`); } } }
 function buttons() {
-  const s = STEPS[st.step]; if (!s) return; const l = $('look'), n = $('next'); l.hidden = !s.letter; l.textContent = st.look ? 'Pick up the letter' : 'Look around'; n.hidden = st.look || (s.lapse === undefined && !s.letter && !s.storm); if (s.letter) n.textContent = !sheet.last ? 'Turn over' : s.letter === 'ines4' ? 'Go to the door' : 'Post it';
+  const s = STEPS[st.step]; if (!s) return; const l = $('look'), n = $('next'), end = s.door ? 'Go to the door' : 'Mail it'; l.hidden = !s.room; l.textContent = !st.look ? 'Look around' : s.door ? 'Read her letter' : 'Pick up the letter'; n.hidden = (st.look && !s.door) || (s.lapse === undefined && !s.letter && !s.storm && !s.door); if (s.letter || s.door) n.textContent = sheet.last || st.look ? end : 'Turn over';
 }
 const foot = on => document.querySelector('footer').classList.toggle('on', on);
 let logging = 0;
@@ -100,22 +101,21 @@ const log = (year, text) => { const el = $('log'), no = stepNo; clearTimeout(log
 
 // ------------------------------------------------------------------ steps
 async function go(i) {
-  $('year').style.visibility = ''; stepNo++; press?.stop?.(); press = null; for (const w of waits) w.stop(GONE); waits.clear(); st.step = i; st.since = 0; st.clock = 0; st.look = false; st.send = -1; st.push = 0; st.note = 0; st.yawT = st.pitchT = 0; st.cam = null; st.sweep = 1; cabin.yaw = cabin.pitch = 0; foot(false); log(); $('clock').classList.remove('on'); $('note').classList.remove('on'); $('end').classList.remove('on'); $('end').hidden = true; $('index').hidden = true; body.classList.remove('storm', 'letter', 'farrow');
+  $('year').style.visibility = ''; stepNo++; press?.stop?.(); press = null; for (const w of waits) w.stop(GONE); waits.clear(); st.step = i; st.since = 0; st.clock = 0; st.look = false; st.send = -1; st.push = 0; st.note = 0; st.paper = false; st.yawT = st.pitchT = 0; st.cam = null; st.sweep = 1; cabin.yaw = cabin.pitch = 0; foot(false); log(); $('clock').classList.remove('on'); $('note').classList.remove('on'); $('end').classList.remove('on'); $('end').hidden = true; $('index').hidden = true; body.classList.remove('storm', 'letter', 'farrow', 'platform');
   const s = STEPS[i]; far = Math.max(far, i); try { localStorage.setItem('forty-thousand-years', far); } catch { /* fine */ } listing();
-  try { if (s.letter) await reading(s); else if (s.lapse !== undefined) await ageing(s); else if (s.storm) await waiting(); else await arriving(); } catch (e) { if (e !== GONE) throw e; }
+  try { if (s.platform) await writing(s); else if (s.letter) await reading(s); else if (s.door) await waking(s); else if (s.lapse !== undefined) await ageing(s); else if (s.storm) await waiting(); else await arriving(); } catch (e) { if (e !== GONE) throw e; }
 }
+/** Turns the sheets of whatever letter is up, until the last one is done with. */
+async function pages(leave = () => false) { for (;;) { await pressed(); if (leave()) return; if (st.look) continue; if (sheet.written < .98) { sheet.finish(); continue; } if (sheet.last) return; score.flick(); st.liftT = .0; await over(.45); sheet.show(sheet.i + 1); st.lift = .25; st.liftT = 1; buttons(); } }
 async function reading(s) {
   const L = LETTERS[s.letter]; st.liftT = 0; st.softT = 0; st.lift = 0; await cabin.enter(s.room); const after = STEPS.slice(st.step + 1).find(q => q.room); if (after) cabin.load(after.room).catch(() => {}); Object.keys(cabin.cache).forEach(k => { if (k !== after?.room) cabin.drop(k); });
   st.mode = 'cabin'; putThings(s.room); const his = s.room.startsWith('dov'); $('view').setAttribute('aria-label', his ? 'Dov’s cabin on the Quarry Road' : 'Ines’s cabin on the Mill Road'); sheet.u.uLight.value.set(...(his ? [1.24, .98, .70] : [.94, 1.02, 1.10])); L.age = L.by === 'Dov' ? clamp((L.at - 20) / 60) : 0; const age = Math.floor((L.by === 'Dov' ? 34.1 : 31.4) + L.at); $('who').textContent = `${L.by}, ${age}`; $('when').textContent = L.when; sheet.open(L, W, H); $('read').textContent = `${L.by} to ${L.to}. ${L.when}. ${L.text}`;
   score.play(s.tunes); score.pad(his ? [38, 45, 54, 62] : [43, 50, 59, 66], .035); st.blackT = 0; st.white = Math.max(0, st.white); over(1.2, k => { st.white *= 1 - k; }).catch(() => {}); body.classList.add('letter'); await over(calm ? .6 : 2.4); st.liftT = 1; st.softT = 1; score.flick(); buttons(); await over(1); foot(true);
-  if (s.letter === 'ines4') { st.since = 0; st.clock = NOTICE * 60; $('clock').classList.add('on'); }
-  for (;;) { await pressed(); if (st.look) continue; if (sheet.written < .98) { sheet.finish(); continue; } if (sheet.last) break; score.flick(); st.liftT = .0; await over(.45); sheet.show(sheet.i + 1); st.lift = .25; st.liftT = 1; buttons(); }
-  foot(false); score.play([]); st.clock = 0; $('clock').classList.remove('on'); body.classList.remove('letter');
-  if (s.letter === 'ines4') { st.liftT = 0; st.softT = 0; await over(1.4); st.blackT = 1; await over(1.1); return go(st.step + 1); }
+  await pages(); foot(false); score.play([]); body.classList.remove('letter');
   score.flick(); score.chord(his ? [62, 69, 74, 78] : [79, 74, 71, 67], .05, .12, 5); st.softT = 0;
   if (his) { st.flash.set(1, .62, .28); over(2.6, k => { st.push = k * k * (3 - 2 * k); st.white = smooth(.45, 1, k) ** 2; }).catch(() => {}); } await over(1.5, k => { st.send = k; }); st.liftT = st.lift = 0; if (!his) st.blackT = 1; await over(1.15); return go(st.step + 1);
 }
-async function outdoors() { if (!farrow || !halt) { $('note').textContent = 'Waiting for Farrow to load'; $('note').classList.add('on'); try { await outside; } finally { $('note').classList.remove('on'); } } st.lift = st.liftT = 0; st.mode = 'farrow'; $('things').classList.add('off'); body.classList.add('farrow'); $('view').setAttribute('aria-label', 'Farrow harbour, seen from the station platform'); halt.dov.visible = halt.lemon.visible = halt.ines.visible = false; halt.berth(0); halt.N.uDoor.value = 0; st.mail = -1; }
+async function outdoors() { if (!farrow || !halt) { $('note').textContent = 'Waiting for Farrow to load'; $('note').classList.add('on'); try { await outside; } finally { $('note').classList.remove('on'); } } st.lift = st.liftT = 0; st.mode = 'farrow'; $('things').classList.add('off'); body.classList.add('farrow'); $('view').setAttribute('aria-label', 'Farrow harbor, seen from the station platform'); halt.dov.visible = halt.lemon.visible = halt.ines.visible = false; halt.berth(0); halt.N.uDoor.value = 0; st.mail = -1; }
 const stand = i => { const [x, z, r] = POSTS[i % POSTS.length]; halt.master.position.set(x, DECK, z); halt.master.rotation.y = r; };
 async function ageing(s) {
   const no = stepNo; await outdoors(); if (no !== stepNo) throw GONE; const a = SPLIT[s.lapse], b = SPLIT[s.lapse + 1], list = LOG.filter(([y]) => (s.lapse === 0 ? y >= a : y > a) && y <= b), beat = 3.3, lead = s.lapse === 0 ? 3.4 : 1.6, knots = [[0, a], ...(s.lapse === 0 ? list.slice(1) : list).map(([y], i) => [lead + (i + 1) * beat - (s.lapse === 0 ? .3 : 1.4), y])], total = knots.at(-1)[0], u = y => Math.log(y + 60);
@@ -126,12 +126,24 @@ async function ageing(s) {
   if (s.lapse === 3) { await over(1.2); st.sweep = 0; halt.N.uIn.value.set(.80, .92, 1.1); score.pad([38, 50, 57, 66], .09); over(4, k => { st.yawT = -.34 * smooth(0, 1, k); }).catch(() => {}); await over(5.2, k => halt.berth(k)); score.chord([50, 62, 66, 69, 74], .07); await over(1.5, k => { halt.N.uDoor.value = k * .8; }); await over(2.6); st.blackT = 1; await over(.9); return go(st.step + 1); }
   $('next').textContent = 'Her answer'; if (!skip) p.catch(() => {}); if (skip) await pressed(); else await p; foot(false); st.blackT = 1; await over(1); return go(st.step + 1);
 }
+/** Her last letter, written on the platform beside the ship she came on. */
+async function writing(s) {
+  const no = stepNo; await outdoors(); if (no !== stepNo) throw GONE; const L = LETTERS[s.letter]; cabin.load('dov4').catch(() => {}); st.year = 40000; st.lapse = 0; st.day = .47; st.mail = -1; st.cam = { x: .1, y: 1.72, z: 1.6, yaw: .20, pitch: -.035, turn: -.12 }; st.yaw = st.yawT = 0; halt.ines.visible = true; halt.berth(1); halt.N.uIn.value.set(.80, .92, 1.1); halt.N.uDoor.value = .8; stand(3); st.white = 0; st.paper = true;
+  $('who').textContent = `${L.by}, ${Math.floor(31.4 + L.at)}`; $('when').textContent = L.when; sheet.open(L, W, H); sheet.u.uLight.value.set(.94, .87, .77); $('read').textContent = `${L.by} to ${L.to}. ${L.when}. ${L.text}`; score.play(s.tunes); score.pad([43, 50, 59, 66], .04); st.blackT = 0; body.classList.add('letter', 'platform'); await over(calm ? .6 : 2.6); st.liftT = 1; score.flick(); buttons(); await over(1); foot(true);
+  await pages(); foot(false); score.play([]); body.classList.remove('letter'); score.flick(); score.chord([79, 74, 71, 67], .05, .12, 5); await over(1.5, k => { st.send = k; }); st.liftT = st.lift = 0; st.blackT = 1; await over(1.15); return go(st.step + 1);
+}
+/** His cabin with everything packed. Her letter has just come, and the clock is what's left of the trip. */
+async function waking(s) {
+  const L = LETTERS.ines4; st.liftT = st.lift = 0; st.softT = 0; await cabin.enter(s.room); Object.keys(cabin.cache).forEach(k => cabin.drop(k)); st.mode = 'cabin'; st.look = true; putThings(s.room); $('view').setAttribute('aria-label', 'Dov’s cabin on the Quarry Road, packed up'); sheet.u.uLight.value.set(1.24, .98, .70); sheet.open(L, W, H); sheet.finish(); $('who').textContent = `Dov, ${Math.floor(34.1 + 74.35)}`; $('when').textContent = 'Half an hour from Farrow'; $('read').textContent = 'Dov’s cabin, half an hour from Farrow. Ines’s letter has arrived.';
+  score.play(s.tunes); score.pad([38, 45, 54, 62], .035); st.white = 0; st.blackT = 0; body.classList.add('letter'); await over(calm ? .6 : 2); buttons(); foot(true); st.since = 0; st.clock = NOTICE * 60; $('clock').classList.add('on');
+  await pages(() => st.look || !st.clock); foot(false); score.play([]); st.clock = 0; $('clock').classList.remove('on'); body.classList.remove('letter'); st.look = false; st.liftT = 0; st.softT = 0; await over(1.4); st.blackT = 1; await over(1.1); return go(st.step + 1);
+}
 async function waiting() {
   const no = stepNo; await outdoors(); if (no !== stepNo) throw GONE; body.classList.add('storm'); st.year = 40000; st.lapse = 0; st.day = .47; st.cam = { x: -.10, y: 1.72, z: 1.15, yaw: .03, pitch: -.035, turn: .16 }; st.yaw = 0; halt.ines.visible = true; stand(3); st.mail = 0; $('year').querySelector('b').textContent = nf.format(40000); st.white = 0; st.blackT = 0; score.play([{ who: 'ines', rate: .8, gain: .035 }]); score.pad([43, 50, 59, 66], .045);
   const FD = (GAP - LATE) / 22; let seen = -1; const set = d => { st.mail = d; st.day = .47 + d / FD; const n = d / FD; let i = -1; WAIT.forEach(([q], k) => { if (n >= q - .35) i = k; }); if (i !== seen) { seen = i; if (i >= 0) { stand(i + 1); log(`Day ${WAIT[i][0]}`, WAIT[i][1]); if (i < 5) score.sweep(.8); else st.sweep = 0; } } };
   st.setMail = set; await over(3.2, k => set(k * .05)); $('look').hidden = true; $('next').hidden = false; $('next').textContent = 'Next one'; foot(true); let d = .05;
   for (const [i, [y, text]] of SUNDAYS.entries()) {
-    const to = i === SUNDAYS.length - 1 ? GAP : Math.min(GAP - .1, Math.max(d + .02, landsOn(y + .6))), from = d; $('read').textContent = `Year ${Math.floor(y)}. ${text}`; sheet.openNote({ by: 'Dov', text: `Year ${Math.floor(y)}\n\n${text}`, at: y, age: clamp((y - 20) / 60), side: i % 2 }, W, H); score.flick(); const dur = 2.1 + text.length * .047; let gone = false; const p = pressed(); p.then(() => { gone = true; }, () => {}); let t = 0; if (i === SUNDAYS.length - 1) $('next').textContent = 'Half past four';
+    const to = i === SUNDAYS.length - 1 ? GAP : Math.min(GAP - .1, Math.max(d + .02, landsOn(y + .6))), from = d; $('read').textContent = `Year ${Math.floor(y)}. ${text}`; sheet.openNote({ by: 'Dov', text: `Year ${Math.floor(y)}\n\n${text}`, at: y, age: clamp((y - 20) / 60), side: i % 2 }, W, H); score.flick(); const dur = 2.1 + text.length * .047; let gone = false; const p = pressed(); p.then(() => { gone = true; }, () => {}); let t = 0; if (i === SUNDAYS.length - 1) $('next').textContent = 'Four thirty';
     while (t < 1 || (i === SUNDAYS.length - 1 && !gone)) { await over(.001, (_, dt) => { t += dt / dur; if (gone) t = Math.max(t, 1); st.note = Math.min(1, t * dur / .9); const n = lerp(from, to, smooth(0, 1, t)); if (n > st.mail) set(n); score.flurry(dt, 26 * (i < SUNDAYS.length - 1 ? 1 : .1)); }); }
     press = null; d = to; const a = st.mail; await over(gone ? .28 : .55, k => { st.note = 1 + k; set(Math.max(a, lerp(a, to, k))); });
   }
@@ -145,7 +157,7 @@ async function arriving() {
 }
 function finish() {
   const e = $('end'); e.hidden = false; e.replaceChildren(); const d = document.createElement('div'); const b = (t, f) => { const q = document.createElement('button'); q.textContent = t; q.onclick = f; d.append(q); return q; }; b('Start again', () => { st.blackT = 1; go(0); });
-  const s = document.createElement('div'); s.id = 'sums'; s.hidden = true; for (const t of ['Most of it. Moving clocks do run slow, and two ships that differ by less than two millionths of the speed of light really would make a trip like this in twenty-five years and seventy-four. The rule of three is real, and so are the sixty-seven days for the half hour.', 'At his speed the whole sky ahead is squeezed into a spot smaller than the Moon looks from Earth, and the faint glow left over from the big bang is boosted from three degrees above absolute zero to about 2,900. That’s the colour of an old light bulb, and just about enough to read by. At her speed it’s 8,800, and blue-white.', `When she stops, everything he has posted since his eighth year aboard catches up with her in twenty-two days: ${nf.format(3451)} letters, one for each sheet of paper on that platform.`, 'His tune reaches her at a third of the speed. That lowers it by an octave and a fifth, so that’s how you hear it in her cabin.', 'The engines are made up. So is stopping in an instant, and nobody should try to grow lemons on that little light.']) { const p = document.createElement('p'); p.textContent = t; s.append(p); }
+  const s = document.createElement('div'); s.id = 'sums'; s.hidden = true; for (const t of NOTES.map(n => n.replace('{letters}', nf.format(SUNDAYS_LEFT)))) { const p = document.createElement('p'); p.textContent = t; s.append(p); }
   b('Is any of that true?', () => { s.hidden = !s.hidden; $('index').hidden = true; }); const a = document.createElement('a'); a.className = 'go'; a.href = 'https://claude.ai/artifact/TP2enbUzjdn4scqhma2eSq'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Back to the book'; d.append(a); e.append(s, d); requestAnimationFrame(() => e.classList.add('on'));
 }
 

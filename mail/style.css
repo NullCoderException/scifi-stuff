@@ -14,7 +14,7 @@ header b{display:block;font-weight:600;font-size:19px}header span{font-size:16px
 #year{position:fixed;left:36px;top:26px;opacity:0;pointer-events:none;line-height:1}
 #year b{display:block;font-weight:300;font-size:clamp(56px,9vw,132px);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
 #year span{font-size:18px;display:block;margin-bottom:6px}
-.farrow #year{opacity:1}
+.farrow #year{opacity:1}.platform #year{opacity:0}
 #log{position:fixed;left:36px;bottom:40px;width:min(520px,calc(100vw - 72px));opacity:0;pointer-events:none}
 .farrow #log.on{opacity:1}
 #log time{display:block;font-size:16px;opacity:.85;font-variant-numeric:tabular-nums}#log p{font-size:clamp(21px,2.1vw,28px);line-height:1.28;text-wrap:pretty}
