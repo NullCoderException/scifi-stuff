@@ -1,0 +1,130 @@
+{
+ "stops": {
+  "house": "That’s my old house. I slept in the back and kept an oil lamp lit in the front window.",
+  "valley": "Four hundred of us lived along the lake. The Oake family had wings by then, so they delivered the mail all winter.",
+  "ship": "In the summer, the big ships came in low over the valley. My mother used to make us go outside and wave.",
+  "ring": "Home sits on the inside of a ringworld. I got a second body at nineteen, and by sixty I had thousands. Dinner with myself on the far side had a twelve-second delay.",
+  "swarm": "Most people around this star gave up having bodies and live as minds inside millions of solar plates. I moved in the year the house turned a thousand.",
+  "hole": "Solar plates wear out, so we keep our records in the disk around a black hole. This archive is a month’s travel from home.",
+  "empty": "Past the archive, there’s nothing for five light years. The first time I crossed that empty stretch, I stayed awake and read most of the way.",
+  "mail": "After a while I was living around so many stars that I had to write letters to myself. News of my sister’s wedding took eleven years to arrive.",
+  "galaxy": "This galaxy is as big as I ever got. A thought takes a hundred thousand years to cross me, so I’ve finished exactly one since spreading out this far."
+ },
+ "voices": [
+  [
+   "Footprints",
+   "One person, this morning. Up to the door and back."
+  ],
+  [
+   "A ladder",
+   "Painted on the side: F. OAKE, PLEASE RETURN."
+  ],
+  [
+   "Ferrin Oake’s house",
+   "Shut for the winter. Ferrin went south with the geese in October and left the heat on for the cat."
+  ],
+  [
+   "The lake",
+   "Ice is 40 cm thick at the dock. You can skate as far as the red flags."
+  ],
+  [
+   "The spire at Low Haven",
+   "Elevator to the docks, 300 kilometers. Leaves on the hour and takes fifty minutes."
+  ],
+  [
+   "House forty-one",
+   "Built by Ilse Marrow, who has since become the house. Her sister still lives there."
+  ],
+  [
+   "The Anselm Road",
+   "Passenger ship, 3,000 kilometers long, eleven billion aboard. In port until Thursday."
+  ],
+  [
+   "The Teller Sea",
+   "Maud Teller has been this sea for nine hundred years. Swimmers should ask at the harbor first."
+  ],
+  [
+   "Ombrel",
+   "Sixty-one million people. The night market runs from the station to the river."
+  ],
+  [
+   "Morning",
+   "Moves around the ring at 135 kilometers a second."
+  ],
+  [
+   "The rim wall",
+   "Nine hundred kilometers high, to hold the air in. The record for climbing it is forty-one days."
+  ],
+  [
+   "The underside",
+   "Docks, water mains and spare parts. Two million people work down here."
+  ],
+  [
+   "The star",
+   "Hydrogen is drawn off at the poles so the star burns slower. The work started 70,000 years ago."
+  ],
+  [
+   "The Halden Choir",
+   "Forty million people who merged during a concert and haven’t asked to be separated."
+  ],
+  [
+   "Plate 88,201,114",
+   "One occupant, a judge, in the sixth century of the same case."
+  ],
+  [
+   "Home",
+   "The ring, seen from here. The house is on the night side."
+  ],
+  [
+   "The tracks",
+   "Births, letters, court records, music. The innermost track comes around every two hours."
+  ],
+  [
+   "The slow ward",
+   "A hospital. Time runs slower this close in, so patients can wait here while a cure is found."
+  ],
+  [
+   "Survey marker 12",
+   "No stars, no dust, no traffic."
+  ],
+  [
+   "A letter",
+   "Mailed eleven years ago by a man at the Tessaly yards. He’s asking about his dog."
+  ],
+  [
+   "The Combed Garden",
+   "A nebula. It’s been raked into rows for 30,000 years so its stars form far apart."
+  ],
+  [
+   "A declaration of war",
+   "From Corrin to Vey, with nine years still to travel. The apology is two years behind it."
+  ],
+  [
+   "Earth",
+   "26,000 light years from the lamp. Still inhabited."
+  ],
+  [
+   "The far arm",
+   "Settled about 9,000 years ago. The first letters home are still on their way."
+  ],
+  [
+   "Another galaxy",
+   "Three flashes and a gap, repeating. First noticed 1,200 years ago. No one has answered yet."
+  ]
+ ],
+ "ending": {
+  "on": "It’s on.",
+  "oil": "One filling of oil only lasts nine days, and I left a hundred thousand years ago.",
+  "count": "Somebody’s filled this lamp {n} times and kept count on the walls.",
+  "low": "It’s almost out again.",
+  "light": "The light from this window takes thirty-two hours to reach the archive, and fifty thousand years to make it to the farthest part of me.",
+  "thanks": "Thank you. I’d been worrying about that lamp for a while."
+ },
+ "cover": {
+  "book": "A pop-up storybook. The stories take place far apart, but they all happen in the same sky.",
+  "slow": "Someone who’s grown as big as a galaxy tries to remember if they left a lamp on back home.",
+  "funeral": "A ship the size of a city has decided to die, and it needs help. So it asks Hollis, the only person who voted no.",
+  "mail": "Dov missed the ship and caught the next one, half an hour behind Ines. His ship is just a little slower, so they write to each other the whole way.",
+  "baseline": "The last human being who hasn’t been improved lives in a museum. The visitors are very fond of her."
+ }
+}
