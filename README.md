@@ -62,3 +62,9 @@ three.js (MIT) is vendored in `vendor/`.
 Near the house the scene spans from two centimetres to the far side of the ring, so depth is kept as a reversed 32-bit float (`EXT_clip_control`). Without that extension it falls back to a logarithmic depth written in the shader, which looks the same but is several times slower, because the GPU can no longer skip hidden pixels. Add `?plaindepth` to the address to test the fallback.
 
 The ground's noise comes from a lookup table (`buildHash` in `src/ring.js`), and the nebula is drawn at half size. `loop` in `src/main.js` lowers the canvas size when frames run late and raises it again when there is room.
+
+## The website
+
+https://nullcoderexception.github.io/scifi-stuff/ has the cover and all four chapters. Every merge to `main` publishes it again (`.github/workflows/pages.yml`), and a pull request checks that it still goes together.
+
+`python3 tools/site.py _site` builds the same thing here. Serve `_site` to try it. Each chapter gets its own folder in the site: `one-slow-thought/` (the root of this repo), `funeral-of-a-ship/` (`chapters/funeral/`), `forty-thousand-years-of-mail/` (`mail/`) and `the-last-baseline/` (`baseline/`). The source links to the chapters' pages on claude.ai, and the script swaps those for links within the site. A new chapter needs a line in `PAGES` in that script.
