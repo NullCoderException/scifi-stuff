@@ -1,7 +1,10 @@
 .DS_Store
-__pycache__
-__pycache__/
-baseline/blender/work
-node_modules
 node_modules/
+__pycache__/
 shots/
+_site/
+baseline/blender/work
+chapters/*/blender/work/
+chapters/*/blender/.venv/
+chapters/*/voice/models
+chapters/*/voice/work
