@@ -1,4 +1,7 @@
+.DS_Store
+__pycache__
+__pycache__/
+baseline/blender/work
+node_modules
 node_modules/
 shots/
-.DS_Store
-__pycache__/
